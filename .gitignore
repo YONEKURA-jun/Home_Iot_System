@@ -1,0 +1,17 @@
+# ビルド成果物・一時フォルダの除外
+x64/
+Debug/
+Release/
+.vs/
+*/x64/
+*/Debug/
+*/Release/
+
+# 個人用・一時ファイルの除外
+*.vcxproj.user
+*.suo
+*.user
+*.pdb
+*.obj
+*.exe
+*.log
