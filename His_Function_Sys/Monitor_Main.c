@@ -9,12 +9,14 @@
 
 #define INPUT_CHECK -1
 #define MORNING 0
-#define AFTERNOON 2400
+#define AFTERNOON 2359
 
 
 
 void use_function_setup(functions* handles); //機能の準備をさせるラッパー関数
 int input_check(int lowest, int highest);    //上下限のある入力の際に入力内容が範囲内かチェックする。
+DWORD calculate_wait_time_ms(int set_time);   //タイマー設定の値を計算する関数
+
 
 
 void main(void) {
@@ -34,22 +36,30 @@ void main(void) {
 	rewind(stdin);
 	if (choice == AIR_CON) {
 		printf("アナウンス時刻を２４時間標記四桁で設定\n");
-		printf("午前零時：００００　・　午後零時１２００\n"); ///////////////////////////////todo:時間系の設定は暫定、サーバが仕上がってから取り掛かる事とす
-		int set_timer = 0;
-		set_timer = input_check(MORNING, AFTERNOON);
+		printf("午前零時：００００　・　午後零時１２００\n");
+		
+		int set_time = 0;
+		int processed_time = 0;
+
+		set_time = input_check(MORNING, AFTERNOON);
 		if (choice == INPUT_CHECK) {
 			printf("不正入力\n");//通信操作導入時は処理を追加
 			return;
 		}
-		else temp_handles.thread_func.timer = set_timer;
+		else {
+			processed_time = calculate_wait_time_ms(set_time);
+			if (processed_time == INPUT_CHECK) {
+				return;//通信操作導入時は処理を追加
+			}
+			temp_handles.thread_func.timer = processed_time;
+		}
+
 	}
 	else  temp_handles.thread_func.mode = choice;
 
 	use_function_setup(&temp_handles);
 
-
 	bool end_flag = false;
-
 	while (end_flag == false) {
 		printf("キーボードを押すと終了\n");
 		(void)getchar();
@@ -59,6 +69,8 @@ void main(void) {
 	printf("hello");
 	return;
 }
+
+
 
 //各種機能系の準備関数を走らせる。
 void use_function_setup(functions* handles) {
@@ -80,4 +92,43 @@ int input_check(int lowest, int highest) {
 		button = INPUT_CHECK;
 	}
 	return(button);
+}
+
+//タイマー設定の値を計算する関数
+DWORD calculate_wait_time_ms(int target_time) {
+	SYSTEMTIME st_now, st_target;
+	FILETIME ft_now, ft_target;
+	ULARGE_INTEGER ui_now, ui_target;
+
+	
+	WORD hour = (WORD)(target_time / 100);
+	WORD minute = (WORD)(target_time % 100); 
+
+	
+	GetLocalTime(&st_now);
+
+	st_target = st_now;
+	st_target.wHour = hour;
+	st_target.wMinute = minute;
+	st_target.wSecond = 0;
+	st_target.wMilliseconds = 0;
+
+	if (!SystemTimeToFileTime(& st_now, &ft_now) ||
+		!SystemTimeToFileTime(&st_target, &ft_target)) {
+		return 0; 
+	}
+	
+	ui_now.LowPart = ft_now.dwLowDateTime;
+	ui_now.HighPart = ft_now.dwHighDateTime;
+	ui_target.LowPart = ft_target.dwLowDateTime;
+	ui_target.HighPart = ft_target.dwHighDateTime;
+
+	if (ui_target.QuadPart > ui_now.QuadPart) {
+		ULONGLONG diff100ns = ui_target.QuadPart - ui_now.QuadPart;
+		target_time = (DWORD)(diff100ns / 10000);
+		return target_time;
+	}
+
+
+	return INPUT_CHECK;
 }
