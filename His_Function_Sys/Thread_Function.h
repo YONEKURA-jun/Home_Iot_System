@@ -1,7 +1,7 @@
 #pragma once
 
 #define  SENNS_COM 1000
-
+#define  ONE_DAY 864000000000ULL
 enum TIMER_ID {
 	AIR_CON = 1,
 	ALERT = 2,

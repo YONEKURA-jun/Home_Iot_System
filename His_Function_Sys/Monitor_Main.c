@@ -13,7 +13,8 @@
 
 
 
-void use_function_setup(functions* handles); //機能の準備をさせるラッパー関数
+void use_function_setup(functions* handles); //各種機能系の準備関数を走らせる。
+void use_function_close(functions* handles); //確保した機能の停止・開放を行う。
 int input_check(int lowest, int highest);    //上下限のある入力の際に入力内容が範囲内かチェックする。
 DWORD calculate_wait_time_ms(int set_time);   //タイマー設定の値を計算する関数
 
@@ -37,7 +38,7 @@ void main(void) {
 	if (choice == AIR_CON) {
 		printf("アナウンス時刻を２４時間標記四桁で設定\n");
 		printf("午前零時：００００　・　午後零時１２００\n");
-		
+
 		int set_time = 0;
 		int processed_time = 0;
 
@@ -66,7 +67,9 @@ void main(void) {
 		end_flag = true;
 	};
 
-	printf("hello");
+	printf("hello\n");
+	printf("テスト表示%d\n", (temp_handles.thread_func.timer/1000));
+	use_function_close(&temp_handles);
 	return;
 }
 
@@ -76,6 +79,11 @@ void main(void) {
 void use_function_setup(functions* handles) {
 	init_thread(handles);
 }
+
+void use_function_close(functions* handles) {
+	close_thread(handles);
+}
+
 
 //上下限のある入力の際に入力内容が範囲内かチェックする。
 int input_check(int lowest, int highest) {
@@ -100,11 +108,11 @@ DWORD calculate_wait_time_ms(int target_time) {
 	FILETIME ft_now, ft_target;
 	ULARGE_INTEGER ui_now, ui_target;
 
-	
-	WORD hour = (WORD)(target_time / 100);
-	WORD minute = (WORD)(target_time % 100); 
 
-	
+	WORD hour = (WORD)(target_time / 100);
+	WORD minute = (WORD)(target_time % 100);
+
+
 	GetLocalTime(&st_now);
 
 	st_target = st_now;
@@ -113,11 +121,11 @@ DWORD calculate_wait_time_ms(int target_time) {
 	st_target.wSecond = 0;
 	st_target.wMilliseconds = 0;
 
-	if (!SystemTimeToFileTime(& st_now, &ft_now) ||
+	if (!SystemTimeToFileTime(&st_now, &ft_now) ||
 		!SystemTimeToFileTime(&st_target, &ft_target)) {
-		return 0; 
+		return 0;
 	}
-	
+
 	ui_now.LowPart = ft_now.dwLowDateTime;
 	ui_now.HighPart = ft_now.dwHighDateTime;
 	ui_target.LowPart = ft_target.dwLowDateTime;
@@ -128,7 +136,13 @@ DWORD calculate_wait_time_ms(int target_time) {
 		target_time = (DWORD)(diff100ns / 10000);
 		return target_time;
 	}
+	else {
+		ULONGLONG diff100ns = (ui_target.QuadPart + ONE_DAY) - ui_now.QuadPart;
+		target_time = (DWORD)(diff100ns / 10000);
+		printf("明日のアラームとして設定しました\n");
+		return target_time;
+	}
 
-
+	
 	return INPUT_CHECK;
 }

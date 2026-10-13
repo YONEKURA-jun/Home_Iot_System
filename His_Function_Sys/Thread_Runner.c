@@ -3,14 +3,14 @@
 
 #define  SENNS_COM 1000
 
-enum FUNCTION{
+enum FUNCTION {
 	AIR_CON_ANNOUNCE,
 	MOTION_ALERT,
 };
 
 enum TIMER_ID {
 	AIR_CON = 1,
-	ALERT   = 2,
+	ALERT = 2,
 };
 
 
@@ -19,7 +19,7 @@ HWND setup_massage_window(HINSTANCE hInst, functions* st_thread); //作成したウィ
 void message_waiting();                                           //タイマーが検出されるまでの動作を定めている。
 void set_timer_monitoring(functions* st_thread);                  //検出の要請から待機状態までが格納されている。
 void init_thread(functions* st_thread);                           //サブスレッド・サブウィンドウセットアップ用のラッパー関数
-void close_thread(functions* st_thread);                          //未実装　作成中
+void close_thread(functions* st_thread);                          //サブスレッド・サブウィンドウ安全終了用のラッパー関数
 
 
 DWORD WINAPI make_timer_monitoring_window(LPVOID pParam);
@@ -27,7 +27,7 @@ DWORD WINAPI make_timer_monitoring_window(LPVOID pParam);
 LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	if (msg == WM_TIMER) {
 
-		switch(wParam){
+		switch (wParam) {
 
 		case AIR_CON:// 定刻お部屋温度通知
 			printf("AIR_CON_ANNOUNCE\n");
@@ -81,7 +81,8 @@ HWND setup_massage_window(HINSTANCE  hInst, functions* st_thread) {
 	}
 	if (st_thread->thread_func.mode == ALERT) {
 		SetTimer(hwnd, ALERT, SENNS_COM, NULL);
-	}else SetTimer(hwnd, AIR_CON, st_thread->thread_func.timer, NULL);
+	}
+	else SetTimer(hwnd, AIR_CON, st_thread->thread_func.timer, NULL);
 	return hwnd;
 }
 
@@ -101,7 +102,7 @@ void set_timer_monitoring(functions* st_thread) {
 		return;
 	}
 	hwnd = setup_massage_window(hinst, st_thread);
-	
+
 	if (hwnd == NULL) {
 		return;
 	}
@@ -120,11 +121,10 @@ void init_thread(functions* st_thread) {
 	HANDLE hThread = CreateThread(NULL, 0, make_timer_monitoring_window, (LPVOID)st_thread, 0, NULL);
 }
 
-void close_thread(functions* st_thread){
-	
-
-
-	}
+void close_thread(functions* st_thread) {
+	DestroyWindow(st_thread->thread_func.windowhnd);
+	st_thread->thread_func.windowhnd = NULL;
+}
 
 
 
