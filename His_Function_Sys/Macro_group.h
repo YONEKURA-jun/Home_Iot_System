@@ -10,8 +10,7 @@
 #define PASS_SIZE 32
 #define LOG_SIZE 16
 
-#define  SENNS_COM 2000
+#define  SENNS_COM 2000  //test speed
 #define  ONE_DAY 864000000000ULL
 
-#define WM_SERVER_HWND_REGISTER   (WM_APP + 1)
-#define WM_CLOSE_CONNECTION       (WM_APP + 2)
+#define CLOSE_CONNECTION       (WM_APP + 1)

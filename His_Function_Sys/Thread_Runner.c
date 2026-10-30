@@ -9,7 +9,7 @@
 
 bool make_message_window(HINSTANCE hInst, int window_mode);     //ＯＳタイマーの通知を受け取る為のウインドウを作る。
 //作成したウィンドウのセットアップを行う。
-HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, int timer, HWND serv); 
+HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, int timer, HWND serv);
 void message_waiting();                                         //タイマーが検出されるまでの動作を定めている。
 void init_windows(functions* st_thread);                        //ウィンドウの作成から待機状態までが格納されている。
 void init_thread(functions* st_thread);                         //サブスレッド・サブウィンドウセットアップ用のラッパー関数
@@ -33,7 +33,13 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 
 	switch (msg) {
 
-	case WM_TIMER: 
+	case WM_CREATE: {
+		CREATESTRUCT* temp_st = (CREATESTRUCT*)lParam;
+		temp.thread_inf.server_windowhnd = (HWND)temp_st->lpCreateParams;
+		break;
+	}
+
+	case WM_TIMER:
 		if (wParam == AIR_CON) {
 			printf("AIR_CON_ANNOUNCE\n");
 		}
@@ -48,13 +54,7 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 		}
 		break;
 
-	case WM_CREATE: {
-		CREATESTRUCT* temp_st = (CREATESTRUCT*)lParam;
-		temp.thread_inf.server_windowhnd = (HWND)temp_st->lpCreateParams;
-		break;
-	}
-
-	case WM_CLOSE_CONNECTION:
+	case CLOSE_CONNECTION:
 		close_connection(&temp);
 		break;
 	}
@@ -148,7 +148,7 @@ void init_windows(functions* st_thread) {
 		return;
 	}
 
-	hwnd = setup_message_window(hinst, st_thread->window_conf.window_mode, st_thread->window_conf.function_mode, st_thread->window_conf.timer,st_thread->thread_inf.server_windowhnd);
+	hwnd = setup_message_window(hinst, st_thread->window_conf.window_mode, st_thread->window_conf.function_mode, st_thread->window_conf.timer, st_thread->thread_inf.server_windowhnd);
 	if (hwnd == NULL) {
 		return;
 	}

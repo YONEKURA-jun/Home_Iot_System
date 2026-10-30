@@ -69,6 +69,7 @@ int main(void) {
 		printf("エンターを押すと終了\n");
 		(void)getchar();
 		end_flag = true;
+		PostMessage(temp_handles.thread_inf.windowhnd, CLOSE_CONNECTION, 0, 0);
 	};
 	
 	printf("テスト表示timer%d\n", (temp_handles.window_conf.timer / 1000));//試験用
