@@ -13,12 +13,26 @@ const int LCH = 4;
 const int TRIG_PIN = 6;
 const int ECHO_PIN = 9;
 
+const int PHYSICAL_ERROR = 255;
+
 DHT dht(5, 11);          //温湿センサ
 int g_TEST_counter = 0;  //機能テスト用、カウントアップして測定結果視覚化。　　　////todo;最後に消す
 
-void Seg_choice(uint8_t dig, uint8_t num);              //引数digに対応するセグメントLedに、numの値を送信する。
-long ultrasonic_sensor_activation();                    //超音波センサが測定を行い、結果を返す
+enum ORDER_ID {
+  AIR_CON = 1,
+  MOTION = 2,
+};
+
+ 
+void Seg_choice(uint8_t dig, uint8_t num);  //引数digに対応するセグメントLedに、numの値を送信する。
+long ultrasonic_sensor_activation();        //超音波センサが測定を行い、結果を返す
+void function_branch();                     //クライアントからの来る命令を受信する。
+void action_select(int command);            //受信した内容に基づき定めた関数を発動する。
+void clean_Receive_Buff();                  //受信バッファのデータを全消去する。
+
 void TEST_ultrasonic_sensor_judg(long sensor_results);  //機能テスト用、計測の結果を判定する。　　　　　　　　　////todo;最後に消す
+void TEST_Seg_choice(uint8_t dig, uint8_t num);         //機能テスト用可視化
+
 
 //７セグLedを点灯させるにあたっての値
 const uint8_t digi[] = {
@@ -69,61 +83,86 @@ void setup() {
 }
 
 void loop() {
-  long sensor_results = 0;
-  Seg_choice(0, g_TEST_counter);
-  sensor_results = ultrasonic_sensor_activation();
-  Serial.println(sensor_results);
-  TEST_ultrasonic_sensor_judg(sensor_results);  /////////////////////////////////
+  TEST_Seg_choice(0, g_TEST_counter);
+  function_branch();
 }
 
-void Seg_choice(uint8_t dig, uint8_t num) {
+
+//クライアントからの来る命令を受信する。/////////maybe 直で受信しても良さげ？
+void function_branch() {
+  if (Serial.available() > 0) {
+    int branch = Serial.read();
+    action_select(branch);
+  }
+}
+
+//受信した内容に基づき適した関数を発動する。
+void action_select(int command) {
+  long sensor_results = 0;
+
+  switch (command) {
+    case AIR_CON:
+      Serial.print("Aloha!!");
+      break;
+
+    case MOTION:
+      sensor_results = ultrasonic_sensor_activation();
+      TEST_ultrasonic_sensor_judg(sensor_results);
+      break;
+
+    default:
+      break;
+  }
+
+  clean_Receive_Buff();
+}
+
+
+
+//超音波センサが測定を行い、結果を返す
+long ultrasonic_sensor_activation() {
+  digitalWrite(TRIG_PIN, HIGH);
+  delay(10);
+  digitalWrite(TRIG_PIN, LOW);
+  return pulseIn(ECHO_PIN, HIGH);
+}
+
+//機能テスト用・計測結果可視化
+void TEST_Seg_choice(uint8_t dig, uint8_t num) {
   digitalWrite(LCH, LOW);
   shiftOut(SDI, CLK, LSBFIRST, nump[num]);
   shiftOut(SDI, CLK, LSBFIRST, digi[dig]);
   digitalWrite(LCH, HIGH);
 }
-
-
-/*void function_branch() {
-  if (Serial.available() > 1) {
-    int branch = Serial.read();
-    action_select(branch);
-  }
-}*/
-
-long ultrasonic_sensor_activation() {
-  digitalWrite(TRIG_PIN, HIGH);
-  delay(10);
-  Serial.print("check\n");
-  digitalWrite(TRIG_PIN, LOW);
-  return pulseIn(ECHO_PIN, HIGH);
-}
-
+//機能テスト用、計測の結果を判定する。
 void TEST_ultrasonic_sensor_judg(long sensor_results) {
-  float results = 0;
+  uint8_t results = 0;
   static bool base = false;
-  static float base_distance = 0;
-  static bool  I_GOT_YOU = false;
+  static uint8_t base_distance = 0;
 
-  results = (sensor_results * 0.0343) / 2.0;
+  results = (sensor_results * 0.0343) / 20.0;  //㎝
 
   if (!base) {
     if (results > 0) {
       base_distance = results;
       base = true;
-      Serial.print("test\n");
-      Serial.print("base_distance = ");
-      Serial.println(base_distance);
+      Serial.write(base_distance);
     }
   } 
   else {
-    if ((base_distance - results ) > 10 && !I_GOT_YOU) {
-      g_TEST_counter = g_TEST_counter + 1;
-      Serial.print("good\n");
-      I_GOT_YOU = true;
+    if (results > 40) {
+      Serial.write(PHYSICAL_ERROR);  ////////有効射程４M
+    } else {
+      Serial.write(results);
+      if ((base_distance - results) >= 1) {
+        g_TEST_counter = (g_TEST_counter + 1) % 10;
+      }
     }
-    else if(abs(base_distance - results) <= 1){
-      I_GOT_YOU = false;
-    }
+  }
+}
+
+void clean_Receive_Buff() {
+  while (Serial.available() > 0) {
+    Serial.read();
   }
 }

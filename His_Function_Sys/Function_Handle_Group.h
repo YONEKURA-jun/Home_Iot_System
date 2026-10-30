@@ -1,15 +1,33 @@
 #pragma once
+#include "Macro_group.h"
+
 #include <Windows.h>
 #include <stdbool.h>
 
 
-typedef struct thread_function {
-	int mode;
+typedef struct window_config {
+	int function_mode;
+	int window_mode;
 	int timer;
+}config;
+
+typedef struct thlead_Info {
 	HWND windowhnd;
-}thread;
+	HWND server_windowhnd;
+	DWORD main_threadid;
+}th_infos;
+
+
+
+typedef struct serial_communication_function {
+	int    mode;
+	HANDLE seri_commhandle;
+}seri_comms;
+
 
 
 typedef struct function_struct {
-	thread thread_func;
+	config window_conf;
+	seri_comms  seri_comm_func;
+	th_infos thread_inf;
 }functions;
