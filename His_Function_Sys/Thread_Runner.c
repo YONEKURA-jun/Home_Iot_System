@@ -7,12 +7,13 @@
 
 
 
-bool make_message_window(HINSTANCE hInst, int window_mode);                                 //ＯＳタイマーの通知を受け取る為のウインドウを作る。
-HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, int timer); //作成したウィンドウのセットアップを行う。
-void message_waiting();                                                                     //タイマーが検出されるまでの動作を定めている。
-void init_windows(functions* st_thread);                                                    //ウィンドウの作成から待機状態までが格納されている。
-void init_thread(functions* st_thread);                                                     //サブスレッド・サブウィンドウセットアップ用のラッパー関数
-void close_thread(functions* st_thread);                                                    //サブスレッド・サブウィンドウ安全終了用のラッパー関数
+bool make_message_window(HINSTANCE hInst, int window_mode);     //ＯＳタイマーの通知を受け取る為のウインドウを作る。
+//作成したウィンドウのセットアップを行う。
+HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, int timer, HWND serv); 
+void message_waiting();                                         //タイマーが検出されるまでの動作を定めている。
+void init_windows(functions* st_thread);                        //ウィンドウの作成から待機状態までが格納されている。
+void init_thread(functions* st_thread);                         //サブスレッド・サブウィンドウセットアップ用のラッパー関数
+void close_thread(functions* st_thread);                        //サブスレッド・サブウィンドウ安全終了用のラッパー関数
 
 //タイマー通知を行うスレッドのセットアップ
 DWORD WINAPI make_timer_monitoring_window(LPVOID pParam);
@@ -26,16 +27,15 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 
 	if (!flag) {
 		init_connection(&temp);
-		flag == true;
+		flag = true;
 	}
 
 
 	switch (msg) {
-	
-	case WM_TIMER: {
+
+	case WM_TIMER: 
 		if (wParam == AIR_CON) {
 			printf("AIR_CON_ANNOUNCE\n");
-
 		}
 		else if (wParam == ALERT) {
 			send_order(&temp.seri_comm_func, wParam);
@@ -47,23 +47,16 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 
 		}
 		break;
-	}
-	
-	case WM_SERVER_HWND_REGISTER:{
-		temp.thread_inf.server_windowhnd = (HWND)wParam;
+
+	case WM_CREATE: {
+		CREATESTRUCT* temp_st = (CREATESTRUCT*)lParam;
+		temp.thread_inf.server_windowhnd = (HWND)temp_st->lpCreateParams;
 		break;
 	}
-	
-	case WM_CLOSE_CONNECTION: {
+
+	case WM_CLOSE_CONNECTION:
 		close_connection(&temp);
 		break;
-	}
-	
-	case WM_NOTIFY_SERVER: {////test
-		PostMessage(temp.thread_inf.server_windowhnd, WM_APP + 2, 0, 0);
-		break;
-	}
-	
 	}
 	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
 }
@@ -98,8 +91,7 @@ bool make_message_window(HINSTANCE hInst, int window_mode) {
 		break;
 	}
 
-
-	wsprintf(class_name, TEXT("lighthouce_%d"), window_mode);///////////
+	wsprintf(class_name, TEXT("lighthouce_%d"), window_mode);
 	wc.lpszClassName = class_name;
 
 	if (!RegisterClassEx(&wc)) {
@@ -112,10 +104,14 @@ bool make_message_window(HINSTANCE hInst, int window_mode) {
 
 
 //作成したウィンドウのセットアップを行う。
-HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, int timer) {
+HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, int timer, HWND serv) {
 	TCHAR class_name[64] = { 0 };
 	wsprintf(class_name, TEXT("lighthouce_%d"), window_mode);
+	void* param = NULL;
 
+	if (window_mode == 1) {
+		param = serv;
+	}
 
 	HWND hwnd = CreateWindowEx(
 		0,
@@ -126,11 +122,8 @@ HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, 
 		HWND_MESSAGE,
 		NULL,
 		hInst,
-		NULL
+		param
 	);
-	if (hwnd == NULL) {
-		return NULL;
-	}
 
 	if (window_mode == GET_SENSOR_VALUE) {
 		SetTimer(hwnd, function_mode, timer, NULL);
@@ -155,7 +148,7 @@ void init_windows(functions* st_thread) {
 		return;
 	}
 
-	hwnd = setup_message_window(hinst, st_thread->window_conf.window_mode, st_thread->window_conf.function_mode, st_thread->window_conf.timer);
+	hwnd = setup_message_window(hinst, st_thread->window_conf.window_mode, st_thread->window_conf.function_mode, st_thread->window_conf.timer,st_thread->thread_inf.server_windowhnd);
 	if (hwnd == NULL) {
 		return;
 	}

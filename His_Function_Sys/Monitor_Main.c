@@ -63,9 +63,7 @@ int main(void) {
 	}
 
 	use_function_setup(&temp_handles);
-	PostMessage(temp_handles.thread_inf.windowhnd, WM_APP+1, temp_handles.thread_inf.server_windowhnd, 0);
 	
-
 	bool end_flag = false;
 	while (end_flag == false) {
 		printf("エンターを押すと終了\n");
@@ -74,7 +72,6 @@ int main(void) {
 	};
 	
 	printf("テスト表示timer%d\n", (temp_handles.window_conf.timer / 1000));//試験用
-	PostMessage(temp_handles.thread_inf.windowhnd, WM_APP + 3, 0, 0);
 	use_function_close(&temp_handles);
 	return;
 }
@@ -82,25 +79,13 @@ int main(void) {
 
 //基幹となる通信機能用のスレッドを立ち上げる
 void user_comm_setup(functions* handles) {
-	MSG msg = { 0 };
 	handles->window_conf.window_mode = SERVER_COMM;
-	
-	PeekMessage(&msg, NULL, WM_USER, WM_USER, PM_NOREMOVE);
-
 	init_thread(handles);
-	printf("通信機能立ち上げ中\n");
-	if(GetMessage(&msg, NULL, 0, 0) > 0) {}////////////////よりよいアイデアが無いか
-	printf("完了\n");
 }
 
 //各機能に合わせたサブスレッドの準備関数を走らせる。
 void use_function_setup(functions* handles) {
-	MSG msg = { 0 };
 	init_thread(handles);
-	printf("センサ機能立ち上げ中\n");
-	if (GetMessage(&msg, NULL, 0, 0) > 0) {}////////////////よりよいアイデアが無いか
-	printf("完了\n");
-
 }
 
 //確保した機能の停止・開放を行う。

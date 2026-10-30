@@ -15,4 +15,3 @@
 
 #define WM_SERVER_HWND_REGISTER   (WM_APP + 1)
 #define WM_CLOSE_CONNECTION       (WM_APP + 2)
-#define WM_NOTIFY_SERVER          (WM_APP + 3)
