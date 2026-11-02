@@ -123,6 +123,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Server_Communication.c" />
     <ClCompile Include="Serial_Communication.c" />
     <ClCompile Include="Monitor_Main.c" />
     <ClCompile Include="Thread_Runner.c" />
@@ -131,6 +132,7 @@
     <ClInclude Include="Serial_Comm_Function.h" />
     <ClInclude Include="Function_Handle_Group.h" />
     <ClInclude Include="Macro_group.h" />
+    <ClInclude Include="Server_Comm_Function.h" />
     <ClInclude Include="Thread_Function.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -3,13 +3,14 @@
 
 #include "Thread_Function.h"
 #include "Serial_Comm_Function.h"
+#include "Server_Comm_Function.h"
 
 #include <stdio.h>
 #include <stdbool.h>
 
 
 
-void user_comm_setup(functions* handles);
+void user_comm_setup(functions* handles);    //サーバー通信用スレッドの準備関数を走らせる。
 void use_function_setup(functions* handles); //各サブスレッドの準備関数を走らせる。
 void use_function_close(functions* handles); //確保した機能の停止・開放を行う。
 int input_check(int lowest, int highest);    //上下限のある入力の際に入力内容が範囲内かチェックする。
@@ -20,7 +21,6 @@ DWORD calculate_wait_time_ms(int set_time);  //タイマー設定の値を計算する関数
 int main(void) {
 	int choice = 0;
 	functions temp_handles = { 0 };
-	temp_handles.thread_inf.main_threadid = GetCurrentThreadId();
 	user_comm_setup(&temp_handles);
 	
 	printf("1:温湿定刻アナウンス\n");

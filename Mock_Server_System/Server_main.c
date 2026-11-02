@@ -66,7 +66,7 @@ int main() {
 	
 	char tx_msg[TEXT_BASE_COMM] = { 0 };
 	int success_count = 0;
-	///////////////////////////////////////// todo:個々の記述はまるっとラッパーに入れれるのでは？
+	///////////////////////////////////////// 
 	success_count = HTTP_perser(rx_buf);
 	if (success_count != 2) {
 		closesocket(client_stream);
@@ -82,4 +82,7 @@ int main() {
 	closesocket(client_stream);
 	closesocket(mock_stream);
 	WSACleanup();
+	getchar();
+	getchar();
+	getchar();
 }

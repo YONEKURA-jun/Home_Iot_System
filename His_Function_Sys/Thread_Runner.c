@@ -1,6 +1,10 @@
 #include "Function_Handle_Group.h"
 #include "Macro_group.h"
+
 #include "Serial_Comm_Function.h"
+#include "Server_Comm_Function.h"
+
+
 #include "Thread_Function.h"
 
 #include <stdbool.h>
@@ -48,7 +52,8 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 			receive_data(&temp.seri_comm_func, &motion_sensor_resp);
 			printf("test:%d\n", motion_sensor_resp);
 			if (motion_sensor_resp == 0) {
-				PostMessage(temp.thread_inf.server_windowhnd, WM_APP + 2, 0, 0);
+				PostMessage(temp.thread_inf.server_windowhnd, WM_APP + 2, 0, 0);///todoÅFÉçÉOâªÇ…ç€ÇµÇƒÇ«Ç§Ç¢Ç§å`Ç…Ç∑ÇÈÇ©
+
 			}
 
 		}
@@ -66,6 +71,7 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	if (msg == WM_APP + 2) {
 		printf("testsubThlead: ev_drive_server_comm_proc\n");
+		init_web_comm();
 	}
 	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
 }
