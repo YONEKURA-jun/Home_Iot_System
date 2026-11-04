@@ -4,7 +4,6 @@
 #include "Serial_Comm_Function.h"
 #include "Server_Comm_Function.h"
 
-
 #include "Thread_Function.h"
 
 #include <stdbool.h>
@@ -52,8 +51,7 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 			receive_data(&temp.seri_comm_func, &motion_sensor_resp);
 			printf("test:%d\n", motion_sensor_resp);
 			if (motion_sensor_resp == 0) {
-				PostMessage(temp.thread_inf.server_windowhnd, WM_APP + 2, 0, 0);///todo：ログ化に際してどういう形にするか
-
+				PostMessage(temp.thread_inf.server_windowhnd, TO_USER_ALARM, wParam, 0);
 			}
 
 		}
@@ -69,9 +67,15 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 
 //イベント駆動方式のサーバー通信スレッド
 LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-	if (msg == WM_APP + 2) {
-		printf("testsubThlead: ev_drive_server_comm_proc\n");
-		init_web_comm();
+	if (msg == TO_USER_ALARM) {
+		int mode = wParam;
+		SOCKET stream = 0;
+		char send_data[FILE_SIZE] = { 0 };
+
+		if(init_web_comm(&stream) == INPUT_CHECK){return 0;}
+		if(send_alarms(&stream, send_data, mode) == INPUT_CHECK) {return 0;}
+
+		printf("testsubThlead: ev_drive_server_sucess\n");
 	}
 	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
 }

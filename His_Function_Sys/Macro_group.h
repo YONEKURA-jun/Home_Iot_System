@@ -14,14 +14,23 @@
 #define  ONE_DAY 864000000000ULL
 
 #define CLOSE_CONNECTION       (WM_APP + 1)
+#define TO_USER_ALARM          (WM_APP + 2)
 
-
-#define HTTP_HEADER      "HTTP/1.1 200 OK\r\n" \
+#define HTTP_RESPONSE    "HTTP/1.1 200 OK\r\n" \
                          "Content-Type: text/plain; charset=utf-8\r\n" \
                          "Content-Length: %d\r\n" \
                          "Connection: close\r\n" \
                          "\r\n" \
                          "%s"
+
+#define HTTP_REQUEST     "%s /index.html HTTP/1.1\r\n"\
+                         "HOST: %s\r\n"\
+                         "User-Agent: Mozilla/5.0\r\n"\
+                         "\r\n" \
+                         "%s"
+                          
+#define MOCK_SERVER      "127.0.0.1"
+
 
 #define TEXT_BASE_COMM 4096 //4キロバイトで余剰を取る
 #define REQUEST_SIZE 8      //既定の文字数、念の為２の倍数で大き目に

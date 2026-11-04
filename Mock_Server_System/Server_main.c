@@ -36,53 +36,69 @@ int main() {
 
 	listen(mock_stream, SOMAXCONN);//ソケットを受信状態に
 
-	/*個別通信用ハンドルの獲得*/
-	SOCKET client_stream = accept(mock_stream, (struct sockaddr*)&client_data_box, &client_box_len);
 
-	if (client_stream == INVALID_SOCKET) {
-		int error_code = WSAGetLastError();
-		printf("accept失敗 エラーコード: %d\n", error_code);
-		closesocket(mock_stream);
-		WSACleanup();
-		return 1;
-	}
-	printf("接続が確立\n");
-
-	
-	int character_count = 0;
-	char rx_buf[TEXT_BASE_COMM] = { 0 };
+	printf("待機開始\n");
+	while (1) {
 
 
-	character_count = recv(client_stream, rx_buf, sizeof(rx_buf)-1, 0);//先ずこれでデータを受信する
-	if (character_count > 0) {//成功数で安全チェック
-		rx_buf[character_count] = '\0';//改行付け足し
-	}
-	else {
-		printf("受信失敗\n");
+		/*個別通信用ハンドルの獲得*/
+		SOCKET client_stream = accept(mock_stream, (struct sockaddr*)&client_data_box, &client_box_len);
+
+		if (client_stream == INVALID_SOCKET) {
+			int error_code = WSAGetLastError();
+			printf("accept失敗 エラーコード: %d\n", error_code);
+			closesocket(mock_stream);
+			WSACleanup();
+			return 1;
+		}
+		printf("接続が確立\n");
+
+
+		int character_count = 0;
+		char rx_buf[TEXT_BASE_COMM] = { 0 };
+
+
+		character_count = recv(client_stream, rx_buf, sizeof(rx_buf) - 1, 0);//先ずこれでデータを受信する
+		if (character_count > 0) {//成功数で安全チェック
+			rx_buf[character_count] = '\0';//改行付け足し
+		}
+		else {
+			printf("受信失敗\n");
+			closesocket(client_stream);
+			WSACleanup();
+			return 1;
+		}
+
+		char tx_msg[TEXT_BASE_COMM] = { 0 };
+		int success_count = 0;
+
+
+		///////////////////////////
+
+
+		success_count = HTTP_perser(rx_buf);
+		if (success_count != 2) {
+			closesocket(client_stream);
+			printf("試験表示　：HTTP形式での受信関数が失敗\n");
+			WSACleanup();
+			return 1;
+		}
+
+		HTTP_responder(tx_msg);
+		if (send(client_stream, tx_msg, strlen(tx_msg), 0) == -1) {
+			printf("送信失敗\n");
+		}
+		else printf("送信確立\n");
+
+
+		////////////////////////////
+
+
 		closesocket(client_stream);
-		WSACleanup();
-		return 1;
-	}
-	
-	char tx_msg[TEXT_BASE_COMM] = { 0 };
-	int success_count = 0;
-	///////////////////////////////////////// 
-	success_count = HTTP_perser(rx_buf);
-	if (success_count != 2) {
-		closesocket(client_stream);
-		WSACleanup();
-		return 1;
+		//closesocket(mock_stream);
+		//WSACleanup();
 	}
 
-	HTTP_responder(tx_msg);
-	if (send(client_stream, tx_msg, strlen(tx_msg), 0) == -1) {
-		printf("送信失敗\n");
-	}else printf("送信確立\n");
-	/////////////////////////////////////////
-	closesocket(client_stream);
-	closesocket(mock_stream);
-	WSACleanup();
-	getchar();
-	getchar();
-	getchar();
+
+	return 0;
 }
