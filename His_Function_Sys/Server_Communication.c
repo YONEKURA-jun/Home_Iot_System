@@ -1,10 +1,10 @@
 #include "Server_Comm_Function.h"
 #include "Thread_Function.h"
 
-int  init_web_comm(SOCKET* stream);                                //サーバーとの通信を確立し、渡された引数にソケットを格納する。
+int  init_web_comm(SOCKET* stream);                               //サーバーとの通信を確立し、渡された引数にソケットを格納する。
 int  format_HTTP_massage(char* send_data, char* send_text);       //HTTPプロトコルに適応する形にデータを成型する。
-int  send_alarms(SOCKET* stream, char* send_data, int mode);       //設定した送信先にデータを送信する。                 
-int setup_send_data(int total_len, char* send_data, int mode);   //送信するデータをモードに対応する形に変更させる。
+int  send_alarms(SOCKET* stream, char* send_data, int mode);      //設定した送信先にデータを送信する。                 
+int  setup_send_data(int total_len, char* send_data, int mode);   //送信するデータをモードに対応する形に変更させる。
 
 
 //サーバーとの通信を確立し、渡された引数に加工後のソケットを格納する。
@@ -44,7 +44,7 @@ int init_web_comm(SOCKET* stream) {
 	if (connect(*stream, (struct sockaddr*)&socket_data_box, sizeof(socket_data_box)) != 0) {
 		error_code = WSAGetLastError();
 		printf("ハンドシェイクに失敗 エラーコード: %d\n", error_code);
-		closesocket(stream);
+		closesocket(*stream);
 		WSACleanup();
 		return INPUT_CHECK;
 	}
@@ -57,7 +57,7 @@ int init_web_comm(SOCKET* stream) {
 //HTTPプロトコルに適応する形にデータを成型する。
 int format_HTTP_massage(char* send_data, char* send_text) {
 	
-	int total_len = snprintf(send_data, FILE_SIZE, HTTP_REQUEST, "POST",MOCK_SERVER, send_text);
+	int total_len = snprintf(send_data, TEXT_BASE_COMM, HTTP_REQUEST, "POST",MOCK_SERVER, send_text);
 	return total_len;
 }
 

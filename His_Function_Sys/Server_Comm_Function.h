@@ -8,7 +8,7 @@
 #include <stdio.h>
 
 
-int  init_web_comm(SOCKET* stream);                                //サーバーとの通信を確立し、渡された引数にソケットを格納する。
+int  init_web_comm(SOCKET* stream);                               //サーバーとの通信を確立し、渡された引数にソケットを格納する。
 int  format_HTTP_massage(char* send_data, char* send_text);       //HTTPプロトコルに適応する形にデータを成型する。
-int  send_alarms(SOCKET* stream, char* send_data, int mode);       //設定した送信先にデータを送信する。                 
-int setup_send_data(int total_len, char* send_data, int mode);   //送信するデータをモードに対応する形に変更させる。
+int  send_alarms(SOCKET* stream, char* send_data, int mode);      //設定した送信先にデータを送信する。                 
+int  setup_send_data(int total_len, char* send_data, int mode);   //送信するデータをモードに対応する形に変更させる。

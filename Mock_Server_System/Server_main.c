@@ -37,7 +37,7 @@ int main() {
 	listen(mock_stream, SOMAXCONN);//ソケットを受信状態に
 
 
-	printf("待機開始\n");
+	printf("ーーーー待機開始ーーーー\n");
 	while (1) {
 
 
@@ -76,13 +76,16 @@ int main() {
 		///////////////////////////
 
 
-		success_count = HTTP_perser(rx_buf);
+		success_count = HTTP_parser(rx_buf);
 		if (success_count != 2) {
 			closesocket(client_stream);
 			printf("試験表示　：HTTP形式での受信関数が失敗\n");
 			WSACleanup();
 			return 1;
 		}
+		
+	    HTTP_get_request_body(rx_buf);
+
 
 		HTTP_responder(tx_msg);
 		if (send(client_stream, tx_msg, strlen(tx_msg), 0) == -1) {
@@ -99,6 +102,7 @@ int main() {
 		//WSACleanup();
 	}
 
-
+	printf("プログラムを終了します。何かキーを押してください...\n");
+	getchar();
 	return 0;
 }
