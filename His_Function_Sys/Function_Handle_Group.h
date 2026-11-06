@@ -24,7 +24,10 @@ typedef struct serial_communication_function {
 	HANDLE seri_commhandle;
 }seri_comms;
 
-
+typedef struct {
+	int sens_param;
+	int mode;
+} sens_data;
 
 typedef struct function_struct {
 	config window_conf;

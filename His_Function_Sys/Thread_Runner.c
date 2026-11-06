@@ -49,9 +49,16 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 		else if (wParam == ALERT) {
 			send_order(&temp.seri_comm_func, wParam);
 			receive_data(&temp.seri_comm_func, &motion_sensor_resp);
-			printf("test:%d\n", motion_sensor_resp);
-			if (motion_sensor_resp == 0) {
-				PostMessage(temp.thread_inf.server_windowhnd, TO_USER_ALARM, wParam, 0);
+			if (motion_sensor_resp > 1) {
+
+				sens_data temp_data;
+				temp_data.mode = wParam;
+				temp_data.sens_param = motion_sensor_resp;
+
+				LPARAM lp_data = 0;
+				memcpy(&lp_data, &temp_data, sizeof(sens_data));
+
+				PostMessage(temp.thread_inf.server_windowhnd, TO_USER_ALARM, 0, lp_data);
 			}
 
 		}
@@ -68,14 +75,15 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 //イベント駆動方式のサーバー通信スレッド
 LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	if (msg == TO_USER_ALARM) {
-		int mode = wParam;
+		sens_data data;
+		memcpy(&data, &lParam, sizeof(sens_data));
+
 		SOCKET stream = 0;
 		char send_data[FILE_SIZE] = { 0 };
 
 		if(init_web_comm(&stream) == INPUT_CHECK){return 0;}
-		if(send_alarms(&stream, send_data, mode) == INPUT_CHECK) {return 0;}
+		if(send_alarms(&stream, send_data, data) == INPUT_CHECK) {return 0;}
 
-		printf("testsubThlead: ev_drive_server_sucess\n");
 	}
 	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
 }
@@ -115,7 +123,7 @@ bool make_message_window(HINSTANCE hInst, int window_mode) {
 
 //作成したウィンドウのセットアップを行う。
 HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, int timer, HWND serv) {
-	TCHAR class_name[64] = { 0 };
+	TCHAR class_name[CLASS_NAME] = { 0 };
 	wsprintf(class_name, TEXT("lighthouce_%d"), window_mode);
 	void* param = NULL;
 
@@ -166,12 +174,10 @@ void init_windows(functions* st_thread) {
 	switch (st_thread->window_conf.window_mode) {
 	case SERVER_COMM:
 		st_thread->thread_inf.server_windowhnd = hwnd;
-		PostThreadMessage(st_thread->thread_inf.main_threadid, WM_APP + 1, 0, 0);
 		break;
 
 	case GET_SENSOR_VALUE:
 		st_thread->thread_inf.windowhnd = hwnd;
-		PostThreadMessage(st_thread->thread_inf.main_threadid, WM_APP + 1, 0, 0);
 		break;
 	}
 

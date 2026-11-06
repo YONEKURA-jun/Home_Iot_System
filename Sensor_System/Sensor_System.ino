@@ -140,7 +140,7 @@ void TEST_ultrasonic_sensor_judg(long sensor_results) {
   static bool base = false;
   static uint8_t base_distance = 0;
 
-  results = (sensor_results * 0.0343) / 20.0;  //㎝
+  results = (sensor_results * 0.0343) / 2.0;  //㎝
 
   if (!base) {
     if (results > 0) {
@@ -150,7 +150,7 @@ void TEST_ultrasonic_sensor_judg(long sensor_results) {
     }
   } 
   else {
-    if (results > 40) {
+    if (results > 400) {
       Serial.write(PHYSICAL_ERROR);  ////////有効射程４M
     } else {
       Serial.write(results);

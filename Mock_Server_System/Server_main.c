@@ -2,6 +2,7 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <stdio.h>
+#include <time.h>
 
 #include "protocols.h"
 
@@ -74,20 +75,21 @@ int main() {
 
 
 		///////////////////////////
+		static temp_recode temp_log[10] = { 0 };
 
-
-		success_count = HTTP_parser(rx_buf);
+		success_count = HTTP_parser(rx_buf, temp_log);
 		if (success_count != 2) {
 			closesocket(client_stream);
 			printf("試験表示　：HTTP形式での受信関数が失敗\n");
 			WSACleanup();
 			return 1;
 		}
-		
-	    HTTP_get_request_body(rx_buf);
+
+		HTTP_get_request_body(rx_buf,temp_log);
 
 
-		HTTP_responder(tx_msg);
+
+		HTTP_responder(tx_msg, temp_log);
 		if (send(client_stream, tx_msg, strlen(tx_msg), 0) == -1) {
 			printf("送信失敗\n");
 		}
@@ -101,8 +103,5 @@ int main() {
 		//closesocket(mock_stream);
 		//WSACleanup();
 	}
-
-	printf("プログラムを終了します。何かキーを押してください...\n");
-	getchar();
 	return 0;
 }

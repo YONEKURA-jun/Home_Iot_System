@@ -35,3 +35,5 @@
 #define TEXT_BASE_COMM 4096 //4キロバイトで余剰を取る
 #define REQUEST_SIZE 8      //既定の文字数、念の為２の倍数で大き目に
 #define FILE_SIZE 255       //unsigned char の最大値
+
+#define CLASS_NAME 64

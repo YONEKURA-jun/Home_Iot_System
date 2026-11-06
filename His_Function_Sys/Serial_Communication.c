@@ -68,7 +68,6 @@ void send_order(seri_comms* temp, WPARAM wParam) {
 		else {
 			printf("エラー: %d\n", GetLastError());
 		}
-		printf("SEND=%d\n", order[0]);
 	}
 	else printf("エラー: ハンドル取得失敗");;
 
