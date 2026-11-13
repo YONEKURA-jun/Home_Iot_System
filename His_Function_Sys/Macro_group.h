@@ -14,7 +14,10 @@
 #define  ONE_DAY 864000000000ULL
 
 #define CLOSE_CONNECTION       (WM_APP + 1)
-#define TO_USER_ALARM          (WM_APP + 2)
+#define SENSOR_VALUE           (WM_APP + 2)
+#define USER_ALERT             (WM_APP + 3)
+
+
 
 #define HTTP_RESPONSE    "HTTP/1.1 200 OK\r\n" \
                          "Content-Type: text/plain; charset=utf-8\r\n" \

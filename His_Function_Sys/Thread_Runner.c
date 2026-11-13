@@ -22,8 +22,60 @@ void close_thread(functions* st_thread);                        //サブスレッド・
 DWORD WINAPI make_timer_monitoring_window(LPVOID pParam);
 
 
-//OSタイマー通知によるクライアントとのシリアル通信スレッド
+//労働スレッド管理用の、中央管理スレッド
 LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+	//貰った値の判定、サーバースレッドへの発報
+	sens_data temp_data;
+	static functions temp = { NULL };
+	int motion_sensor_resp = 0;
+	switch (msg) {
+
+	case WM_CREATE: {
+		temp.window_conf.window_mode = USER_COMM;
+		init_thread(&temp);
+		break;
+	}
+
+	case SENSOR_VALUE:
+		memcpy(&temp_data, &lParam, sizeof(sens_data));
+		if (temp_data.mode == AIR_CON) {
+			printf("AIR_CON_ANNOUNCE\n");
+		}
+
+		else if (temp_data.mode == ALERT) {
+			if (temp_data.sens_param > 0) {///////////////////////////////////////////
+				LPARAM raw_lp = 0;
+				memcpy(&raw_lp, &temp_data, sizeof(sens_data));
+				PostMessage(temp.thread_inf.server_windowhnd, USER_ALERT, 0, raw_lp);
+			}
+		}
+		break;
+	case CLOSE_CONNECTION:
+		break;
+	}
+	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
+}
+
+
+//イベント駆動方式のサーバー通信スレッド
+LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+	if (msg == USER_ALERT) {
+		sens_data data;
+		memcpy(&data, &lParam, sizeof(sens_data));
+
+		SOCKET stream = 0;
+		char send_data[FILE_SIZE] = { 0 };
+
+		if (init_web_comm(&stream) == INPUT_CHECK) { return 0; }
+		if (send_alarms(&stream, send_data, data) == INPUT_CHECK) { return 0; }
+
+	}
+	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
+}
+
+
+//センサとのシリアル通信を行う労働スレッド
+LRESULT CALLBACK serial_comm_thread(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	static functions temp = { NULL };
 	static bool flag = false;
 	int motion_sensor_resp = 0;
@@ -38,7 +90,7 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 
 	case WM_CREATE: {
 		CREATESTRUCT* temp_st = (CREATESTRUCT*)lParam;
-		temp.thread_inf.server_windowhnd = (HWND)temp_st->lpCreateParams;
+		temp.thread_inf.management_windowhnd = (HWND)temp_st->lpCreateParams;
 		break;
 	}
 
@@ -49,18 +101,15 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 		else if (wParam == ALERT) {
 			send_order(&temp.seri_comm_func, wParam);
 			receive_data(&temp.seri_comm_func, &motion_sensor_resp);
-			if (motion_sensor_resp > 1) {
 
-				sens_data temp_data;
-				temp_data.mode = wParam;
-				temp_data.sens_param = motion_sensor_resp;
+			sens_data temp_data;
+			temp_data.mode = wParam;
+			temp_data.sens_param = motion_sensor_resp;
 
-				LPARAM lp_data = 0;
-				memcpy(&lp_data, &temp_data, sizeof(sens_data));
+			LPARAM raw_lp = 0;
+			memcpy(&raw_lp, &temp_data, sizeof(sens_data)); 
 
-				PostMessage(temp.thread_inf.server_windowhnd, TO_USER_ALARM, 0, lp_data);
-			}
-
+			PostMessage(temp.thread_inf.management_windowhnd, SENSOR_VALUE, 0, raw_lp);
 		}
 		break;
 
@@ -72,21 +121,9 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 }
 
 
-//イベント駆動方式のサーバー通信スレッド
-LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-	if (msg == TO_USER_ALARM) {
-		sens_data data;
-		memcpy(&data, &lParam, sizeof(sens_data));
 
-		SOCKET stream = 0;
-		char send_data[FILE_SIZE] = { 0 };
 
-		if(init_web_comm(&stream) == INPUT_CHECK){return 0;}
-		if(send_alarms(&stream, send_data, data) == INPUT_CHECK) {return 0;}
 
-	}
-	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
-}
 
 //ＯＳタイマーの通知を受け取る為のウインドウを作る。
 bool make_message_window(HINSTANCE hInst, int window_mode) {
@@ -100,12 +137,16 @@ bool make_message_window(HINSTANCE hInst, int window_mode) {
 
 	switch (window_mode) {
 
-	case SERVER_COMM:
+	case USER_COMM:
 		wc.lpfnWndProc = ev_drive_server_comm_proc;
 		break;
 
+	case THREAD_MANAGER:
+		wc.lpfnWndProc = os_timer_watch_proc; 
+		break;
+
 	case GET_SENSOR_VALUE:
-		wc.lpfnWndProc = os_timer_watch_proc;
+		wc.lpfnWndProc = serial_comm_thread;
 		break;
 	}
 
@@ -122,13 +163,13 @@ bool make_message_window(HINSTANCE hInst, int window_mode) {
 
 
 //作成したウィンドウのセットアップを行う。
-HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, int timer, HWND serv) {
+HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, int timer, HWND handle) {
 	TCHAR class_name[CLASS_NAME] = { 0 };
 	wsprintf(class_name, TEXT("lighthouce_%d"), window_mode);
 	void* param = NULL;
 
-	if (window_mode == 1) {
-		param = serv;
+	if (window_mode == GET_SENSOR_VALUE) {
+		param = handle;
 	}
 
 	HWND hwnd = CreateWindowEx(
@@ -162,22 +203,37 @@ void message_waiting() {
 void init_windows(functions* st_thread) {
 	HINSTANCE hinst = GetModuleHandle(NULL);
 	HWND hwnd = { NULL };
+	HWND temp_hwnd = { NULL };
+
+
 	if (!make_message_window(hinst, st_thread->window_conf.window_mode)) {
 		return;
 	}
 
-	hwnd = setup_message_window(hinst, st_thread->window_conf.window_mode, st_thread->window_conf.function_mode, st_thread->window_conf.timer, st_thread->thread_inf.server_windowhnd);
+	if(st_thread->window_conf.window_mode == GET_SENSOR_VALUE) {
+		temp_hwnd = st_thread->thread_inf.management_windowhnd;
+	}
+	
+
+
+	hwnd = setup_message_window(hinst, st_thread->window_conf.window_mode, st_thread->window_conf.function_mode, st_thread->window_conf.timer,temp_hwnd);
 	if (hwnd == NULL) {
 		return;
 	}
 
+
+
 	switch (st_thread->window_conf.window_mode) {
-	case SERVER_COMM:
-		st_thread->thread_inf.server_windowhnd = hwnd;
+	case THREAD_MANAGER:
+		st_thread->thread_inf.management_windowhnd = hwnd;
 		break;
 
 	case GET_SENSOR_VALUE:
 		st_thread->thread_inf.windowhnd = hwnd;
+		break;
+
+	case USER_COMM:
+		st_thread->thread_inf.server_windowhnd = hwnd;
 		break;
 	}
 

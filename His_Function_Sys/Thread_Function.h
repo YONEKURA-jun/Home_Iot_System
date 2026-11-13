@@ -5,14 +5,17 @@ enum FUNCTION_ID {
 	ALERT = 2,
 };
 enum WINDOW_MODE {
-	SERVER_COMM,
+	THREAD_MANAGER,
 	GET_SENSOR_VALUE,
+	USER_COMM,
 };
 
 
 bool make_message_window(HINSTANCE hInst ,int window_mode);    //ＯＳタイマーの通知を受け取る為のウインドウを作る。
+
 //作成したウィンドウのセットアップを行う。
 HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, int timer, HWND serv);
+
 void message_waiting();                                        //タイマーが検出されるまでの動作を定めている。
 void init_windows(functions* st_thread);                       //検出の要請から待機状態までが格納されている。
 void init_thread(functions* st_thread);                        //サブスレッド・サブウィンドウセットアップ用のラッパー関数

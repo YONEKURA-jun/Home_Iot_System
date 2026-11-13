@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include <stdio.h>
 
 void init_connection(functions* handles);                          //シリアル通信機能のセットを行う。
 void send_order( seri_comms* temp, WPARAM wParam);                 //設定に従い指定したデータを送信する。

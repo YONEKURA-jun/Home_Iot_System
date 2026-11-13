@@ -14,7 +14,7 @@ typedef struct window_config {
 typedef struct thlead_Info {
 	HWND windowhnd;
 	HWND server_windowhnd;
-	DWORD main_threadid;
+	HWND management_windowhnd;
 }th_infos;
 
 

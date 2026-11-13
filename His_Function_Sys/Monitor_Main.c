@@ -10,18 +10,22 @@
 
 
 
-void user_comm_setup(functions* handles);    //サーバー通信用スレッドの準備関数を走らせる。
-void use_function_setup(functions* handles); //各サブスレッドの準備関数を走らせる。
-void use_function_close(functions* handles); //確保した機能の停止・開放を行う。
-int input_check(int lowest, int highest);    //上下限のある入力の際に入力内容が範囲内かチェックする。
-DWORD calculate_wait_time_ms(int set_time);  //タイマー設定の値を計算する関数
+void use_function_setup(functions* handles);     //各サブスレッドの準備関数を走らせる。
+void use_function_close(functions* handles);     //確保した機能の停止・開放を行う。
+int input_check(int lowest, int highest);        //上下限のある入力の際に入力内容が範囲内かチェックする。
+DWORD calculate_wait_time_ms(int set_time);      //タイマー設定の値を計算する関数
 
 
 
 int main(void) {
 	int choice = 0;
 	functions temp_handles = { 0 };
-	user_comm_setup(&temp_handles);
+	temp_handles.window_conf.window_mode = THREAD_MANAGER;
+	
+	use_function_setup(&temp_handles);
+
+
+	
 	
 	printf("1:温湿定刻アナウンス\n");
 	printf("2:人感アラート機能\n");
@@ -35,6 +39,7 @@ int main(void) {
 	rewind(stdin);
 	temp_handles.window_conf.function_mode = choice;
 	
+
 
 	if (choice == AIR_CON) {
 		printf("アナウンス時刻を２４時間標記四桁で設定\n");
@@ -75,13 +80,6 @@ int main(void) {
 	printf("テスト表示timer%d\n", (temp_handles.window_conf.timer / 1000));//試験用
 	use_function_close(&temp_handles);
 	return;
-}
-
-
-//基幹となる通信機能用のスレッドを立ち上げる
-void user_comm_setup(functions* handles) {
-	handles->window_conf.window_mode = SERVER_COMM;
-	init_thread(handles);
 }
 
 //各機能に合わせたサブスレッドの準備関数を走らせる。
