@@ -19,4 +19,4 @@ HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, 
 void message_waiting();                                        //タイマーが検出されるまでの動作を定めている。
 void init_windows(functions* st_thread);                       //検出の要請から待機状態までが格納されている。
 void init_thread(functions* st_thread);                        //サブスレッド・サブウィンドウセットアップ用のラッパー関数
-void close_thread(functions* st_thread);                       //サブスレッド・サブウィンドウ安全終了用のラッパー関数
+void close_thread(HWND handle);                                //サブスレッド・サブウィンドウ安全終了用のラッパー関数

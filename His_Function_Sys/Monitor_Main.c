@@ -11,7 +11,7 @@
 
 
 void use_function_setup(functions* handles);     //各サブスレッドの準備関数を走らせる。
-void use_function_close(functions* handles);     //確保した機能の停止・開放を行う。
+void use_function_close(functions* handles);     ////確保した機能の停止・開放の指示を送る。
 int input_check(int lowest, int highest);        //上下限のある入力の際に入力内容が範囲内かチェックする。
 DWORD calculate_wait_time_ms(int set_time);      //タイマー設定の値を計算する関数
 
@@ -21,7 +21,6 @@ int main(void) {
 	int choice = 0;
 	functions temp_handles = { 0 };
 	temp_handles.window_conf.window_mode = THREAD_MANAGER;
-	
 	use_function_setup(&temp_handles);
 
 
@@ -34,7 +33,7 @@ int main(void) {
 	choice = input_check(AIR_CON, ALERT);
 	if (choice == INPUT_CHECK) {
 		printf("不正入力\n");
-		return;
+		return 0;
 	}
 	rewind(stdin);
 	temp_handles.window_conf.function_mode = choice;
@@ -51,12 +50,12 @@ int main(void) {
 		set_time = input_check(MORNING, AFTERNOON);
 		if (set_time == INPUT_CHECK) {
 			printf("不正入力\n");
-			return;
+			return 0;
 		}
 		else {
 			processed_time = calculate_wait_time_ms(set_time);
 			if (processed_time == INPUT_CHECK) {
-				return;
+				return 0;
 			}
 			temp_handles.window_conf.timer = processed_time;
 			temp_handles.window_conf.window_mode = GET_SENSOR_VALUE;
@@ -74,12 +73,12 @@ int main(void) {
 		printf("エンターを押すと終了\n");
 		(void)getchar();
 		end_flag = true;
-		PostMessage(temp_handles.thread_inf.windowhnd, CLOSE_CONNECTION, 0, 0);
 	};
 	
 	printf("テスト表示timer%d\n", (temp_handles.window_conf.timer / 1000));//試験用
 	use_function_close(&temp_handles);
-	return;
+	reset_client(&temp_handles);
+	return 0;
 }
 
 //各機能に合わせたサブスレッドの準備関数を走らせる。
@@ -87,9 +86,11 @@ void use_function_setup(functions* handles) {
 	init_thread(handles);
 }
 
-//確保した機能の停止・開放を行う。
+//確保した機能の停止・開放の指示を送る。
 void use_function_close(functions* handles) {
-	close_thread(handles);
+	PostMessage(handles->thread_inf.management_windowhnd, CLOSE_CONNECTION, handles->thread_inf.management_windowhnd, 0);
+	PostMessage(handles->thread_inf.server_windowhnd, CLOSE_CONNECTION, handles->thread_inf.server_windowhnd, 0);
+	PostMessage(handles->thread_inf.sensor_windowhnd, CLOSE_CONNECTION, handles->thread_inf.sensor_windowhnd, 0);
 }
 
 //上下限のある入力の際に入力内容が範囲内かチェックする。

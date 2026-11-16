@@ -12,7 +12,7 @@ typedef struct window_config {
 }config;
 
 typedef struct thlead_Info {
-	HWND windowhnd;
+	HWND sensor_windowhnd;
 	HWND server_windowhnd;
 	HWND management_windowhnd;
 }th_infos;

@@ -15,6 +15,8 @@ const int ECHO_PIN = 9;
 
 const int PHYSICAL_ERROR = 255;
 
+#define TEMP_HUM_PAC_DATA_SIZE 64
+
 DHT dht(5, 11);          //温湿センサ
 int g_TEST_counter = 0;  //機能テスト用、カウントアップして測定結果視覚化。　　　////todo;最後に消す
 
@@ -23,15 +25,17 @@ enum ORDER_ID {
   MOTION = 2,
 };
 
- 
-void Seg_choice(uint8_t dig, uint8_t num);  //引数digに対応するセグメントLedに、numの値を送信する。
-long ultrasonic_sensor_activation();        //超音波センサが測定を行い、結果を返す
-void function_branch();                     //クライアントからの来る命令を受信する。
-void action_select(int command);            //受信した内容に基づき定めた関数を発動する。
-void clean_Receive_Buff();                  //受信バッファのデータを全消去する。
 
-void TEST_ultrasonic_sensor_judg(long sensor_results);  //機能テスト用、計測の結果を判定する。　　　　　　　　　////todo;最後に消す
-void TEST_Seg_choice(uint8_t dig, uint8_t num);         //機能テスト用可視化
+void Seg_choice(uint8_t dig, uint8_t num);               //引数digに対応するセグメントLedに、numの値を送信する。
+long ultrasonic_sensor_activation();                     //超音波センサが測定を行い、結果を返す
+void function_branch();                                  //クライアントからの来る命令を受信する。
+void action_select(int command);                         //受信した内容に基づき定めた関数を発動する。
+void clean_Receive_Buff();                               //受信バッファのデータを全消去する。
+void send_ultrasonic_sensor_param(long sensor_results);  //超音波センサによる計測の結果をホストに送信する。　　　　　　　　　
+void temp_hum_sensor_send();                             //怨嫉センサによる計測の結果をホストに送信する。
+
+
+void TEST_Seg_choice(uint8_t dig, uint8_t num);  //機能テスト用可視化                //todo;最後に消す
 
 
 //７セグLedを点灯させるにあたっての値
@@ -88,7 +92,7 @@ void loop() {
 }
 
 
-//クライアントからの来る命令を受信する。/////////maybe 直で受信しても良さげ？
+//クライアントからの来る命令を受信する。
 void function_branch() {
   if (Serial.available() > 0) {
     int branch = Serial.read();
@@ -103,11 +107,12 @@ void action_select(int command) {
   switch (command) {
     case AIR_CON:
       Serial.print("Aloha!!");
+      temp_hum_sensor_send();
       break;
 
     case MOTION:
       sensor_results = ultrasonic_sensor_activation();
-      TEST_ultrasonic_sensor_judg(sensor_results);
+      send_ultrasonic_sensor_param(sensor_results);
       break;
 
     default:
@@ -116,6 +121,19 @@ void action_select(int command) {
 
   clean_Receive_Buff();
 }
+
+void temp_hum_sensor_send() {
+  char send_data_pac[TEMP_HUM_PAC_DATA_SIZE];
+
+  float temper = dht.readTemperature();
+  float humid = dht.readHumidity();
+
+  snprintf(send_data_pac,sizeof(send_data_pac),"humid:%.1f-temper:%.1f", humid, temper);
+  Serial.println(send_data_pac);
+}
+
+
+
 
 
 
@@ -134,13 +152,13 @@ void TEST_Seg_choice(uint8_t dig, uint8_t num) {
   shiftOut(SDI, CLK, LSBFIRST, digi[dig]);
   digitalWrite(LCH, HIGH);
 }
-//機能テスト用、計測の結果を判定する。
-void TEST_ultrasonic_sensor_judg(long sensor_results) {
+//計測の結果をホストに送信する。
+void send_ultrasonic_sensor_param(long sensor_results) {
   uint8_t results = 0;
   static bool base = false;
   static uint8_t base_distance = 0;
 
-  results = (sensor_results * 0.0343) / 2.0;  //㎝
+  results = (sensor_results * 0.0343) / 2.0;  //㎝変換
 
   if (!base) {
     if (results > 0) {
@@ -148,19 +166,17 @@ void TEST_ultrasonic_sensor_judg(long sensor_results) {
       base = true;
       Serial.write(base_distance);
     }
-  } 
-  else {
-    if (results > 400) {
-      Serial.write(PHYSICAL_ERROR);  ////////有効射程４M
-    } else {
-      Serial.write(results);
-      if ((base_distance - results) >= 1) {
-        g_TEST_counter = (g_TEST_counter + 1) % 10;
-      }
+  } else if (results > 400) {
+    Serial.write(PHYSICAL_ERROR);  //有効射程４M
+  } else {
+    Serial.write(results);
+    if ((base_distance - results) >= 1) {
+      g_TEST_counter = (g_TEST_counter + 1) % 10;
     }
   }
 }
 
+//受信データバッファを消去する。
 void clean_Receive_Buff() {
   while (Serial.available() > 0) {
     Serial.read();

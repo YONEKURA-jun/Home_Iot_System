@@ -16,7 +16,7 @@ HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, 
 void message_waiting();                                         //タイマーが検出されるまでの動作を定めている。
 void init_windows(functions* st_thread);                        //ウィンドウの作成から待機状態までが格納されている。
 void init_thread(functions* st_thread);                         //サブスレッド・サブウィンドウセットアップ用のラッパー関数
-void close_thread(functions* st_thread);                        //サブスレッド・サブウィンドウ安全終了用のラッパー関数
+void close_thread(HWND handle);                                 //サブスレッド・サブウィンドウ安全終了用のラッパー関数
 
 //タイマー通知を行うスレッドのセットアップ
 DWORD WINAPI make_timer_monitoring_window(LPVOID pParam);
@@ -25,9 +25,12 @@ DWORD WINAPI make_timer_monitoring_window(LPVOID pParam);
 //労働スレッド管理用の、中央管理スレッド
 LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	//貰った値の判定、サーバースレッドへの発報
-	sens_data temp_data;
 	static functions temp = { NULL };
+	static int base_param = 0;
+	sens_data temp_data;
+	HWND temp_handle;
 	int motion_sensor_resp = 0;
+
 	switch (msg) {
 
 	case WM_CREATE: {
@@ -39,11 +42,17 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 	case SENSOR_VALUE:
 		memcpy(&temp_data, &lParam, sizeof(sens_data));
 		if (temp_data.mode == AIR_CON) {
-			printf("AIR_CON_ANNOUNCE\n");
+			LPARAM raw_lp = 0;
+			memcpy(&raw_lp, &temp_data, sizeof(sens_data));
+			printf("%d\n",temp_data.sens_param);
+			PostMessage(temp.thread_inf.server_windowhnd, USER_ALERT, 0, raw_lp);
 		}
 
-		else if (temp_data.mode == ALERT) {
-			if (temp_data.sens_param > 0) {///////////////////////////////////////////
+		else if (temp_data.mode == ALERT) { ////todo：ある程度条件が形になった後でマイコン側測定エラー時のコードを追記
+			if (base_param == 0) {
+				base_param = temp_data.sens_param;
+			}
+			if (temp_data.sens_param < base_param) {
 				LPARAM raw_lp = 0;
 				memcpy(&raw_lp, &temp_data, sizeof(sens_data));
 				PostMessage(temp.thread_inf.server_windowhnd, USER_ALERT, 0, raw_lp);
@@ -51,6 +60,8 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 		}
 		break;
 	case CLOSE_CONNECTION:
+		temp_handle = (HWND)lParam;
+		close_thread(temp_handle);
 		break;
 	}
 	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
@@ -59,6 +70,8 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 
 //イベント駆動方式のサーバー通信スレッド
 LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+	HWND temp_handle;
+
 	if (msg == USER_ALERT) {
 		sens_data data;
 		memcpy(&data, &lParam, sizeof(sens_data));
@@ -70,6 +83,10 @@ LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wPa
 		if (send_alarms(&stream, send_data, data) == INPUT_CHECK) { return 0; }
 
 	}
+	else if (msg == CLOSE_CONNECTION) {
+		temp_handle = (HWND)lParam;
+		close_thread(temp_handle);
+	}
 	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
 }
 
@@ -79,6 +96,7 @@ LRESULT CALLBACK serial_comm_thread(HWND timer_hwnd, UINT msg, WPARAM wParam, LP
 	static functions temp = { NULL };
 	static bool flag = false;
 	int motion_sensor_resp = 0;
+	HWND temp_handle;
 
 	if (!flag) {
 		init_connection(&temp);
@@ -96,7 +114,17 @@ LRESULT CALLBACK serial_comm_thread(HWND timer_hwnd, UINT msg, WPARAM wParam, LP
 
 	case WM_TIMER:
 		if (wParam == AIR_CON) {
-			printf("AIR_CON_ANNOUNCE\n");
+			send_order(&temp.seri_comm_func, wParam);
+			receive_data(&temp.seri_comm_func, &motion_sensor_resp);
+
+			sens_data temp_data;
+			temp_data.mode = wParam;
+			temp_data.sens_param = motion_sensor_resp;
+
+			LPARAM raw_lp = 0;
+			memcpy(&raw_lp, &temp_data, sizeof(sens_data));
+
+			PostMessage(temp.thread_inf.management_windowhnd, SENSOR_VALUE, 0, raw_lp);
 		}
 		else if (wParam == ALERT) {
 			send_order(&temp.seri_comm_func, wParam);
@@ -114,7 +142,8 @@ LRESULT CALLBACK serial_comm_thread(HWND timer_hwnd, UINT msg, WPARAM wParam, LP
 		break;
 
 	case CLOSE_CONNECTION:
-		close_connection(&temp);
+		temp_handle = (HWND)lParam;
+		close_thread(temp_handle);
 		break;
 	}
 	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
@@ -229,7 +258,7 @@ void init_windows(functions* st_thread) {
 		break;
 
 	case GET_SENSOR_VALUE:
-		st_thread->thread_inf.windowhnd = hwnd;
+		st_thread->thread_inf.sensor_windowhnd = hwnd;
 		break;
 
 	case USER_COMM:
@@ -258,12 +287,9 @@ void init_thread(functions* st_thread) {
 }
 
 //サブスレッド・サブウィンドウ安全終了用のラッパー関数
-void close_thread(functions* st_thread) {
-	reset_client(st_thread);
-	DestroyWindow(st_thread->thread_inf.windowhnd);
-	DestroyWindow(st_thread->thread_inf.server_windowhnd);
-	st_thread->thread_inf.windowhnd = NULL;
-	st_thread->thread_inf.server_windowhnd = NULL;
+void close_thread(HWND handle) {
+	DestroyWindow(handle);
+	PostQuitMessage(0);
 }
 
 
