@@ -1,17 +1,17 @@
-#include "Function_Handle_Group.h"
-#include "Macro_group.h"
+#include "Structure_Group.h"
+#include "Macro_Group.h"
 #include "Serial_Comm_Function.h"
-
+#include "Thread_Function.h"
 
 void init_connection(functions* handles);                         //シリアル通信機能のセットを行う。
-void send_order(seri_comms* temp, WPARAM wParam);                 //設定に従い指定したデータを送信する。
-void receive_data(seri_comms* temp, uint8_t* motion_sensor_resp); //データを受信する。
+void send_order(seri_comms* temp);                                //設定に従い指定したデータを送信する。
+void receive_data(seri_comms* temp, sensor_datas* temp_data);        //データを受信する。
 void close_connection(functions* handles);                        //送受信バッファの情報を消去し、ハンドルを開放する。
 void reset_client(functions* handles);                            //接続されているクライアントに再起動の信号を送る
 
 
 //シリアル通信機能のセットを行う。
-void init_connection(functions* handles){
+void init_connection(functions* handles) {
 	HANDLE client;
 
 	client = CreateFileA(
@@ -49,13 +49,13 @@ void init_connection(functions* handles){
 
 	SetCommTimeouts(client, &time_out);
 
-	handles->seri_comm_func.seri_commhandle= client;
+	handles->seri_comm_func.seri_commhandle = client;
 }
 
 
 // 設定に従い指定したデータを送信する。
-void send_order(seri_comms* temp, WPARAM wParam) {
-	uint8_t order[1] = {wParam};
+void send_order(seri_comms* temp) {
+	uint8_t order[1] = { temp->mode };
 	DWORD result = 0;
 
 
@@ -75,19 +75,38 @@ void send_order(seri_comms* temp, WPARAM wParam) {
 }
 
 //データを受信する。
-void receive_data(seri_comms* temp, uint8_t *motion_sensor_resp) {
+void receive_data(seri_comms* temp, sensor_datas* temp_data) {
 	DWORD result = 0;
 	char answer[LOG_SIZE];
+	answer[LOG_SIZE - 1] = '\0';
+
+	float humid = 0;
+	float temper = 0;
+
+	memset(answer, 0, sizeof(answer));
 
 	if (temp->seri_commhandle != NULL &&
 		temp->seri_commhandle != INVALID_HANDLE_VALUE) {
 
 		if (ReadFile(temp->seri_commhandle, answer, sizeof(answer), &result, NULL) != 0) {
 			if (result > 0) {
-				*motion_sensor_resp = (int)answer[0];
+
+				switch (temp->mode) {
+				case AIR_CON:
+					if (sscanf(answer, "humid:%f-temper:%f", &humid, &temper) == 2) {
+						printf("受信データ -> 湿度: %.1f, 温度: %.1f\n", humid, temper);
+						temp_data->temphum.humid[0] = (uint8_t)humid;
+						temp_data->temphum.temper[0] = (uint8_t)temper;
+					}
+					else { printf("失敗. 受信生データ: %s\n", answer); }
+					break;
+				case ALERT:
+					temp_data->motion.motion_sens_param = (int)answer[0];
+					break;
+				}
 			}
-			
-		}else printf("エラー番号: %d\n", GetLastError());
+			else printf("エラー番号: %d\n", GetLastError());
+		}
 	}
 }
 
@@ -105,8 +124,8 @@ void close_connection(functions* handles) {
 
 //接続されているクライアントに再起動の信号を送る
 void reset_client(functions* handles) {
-	if (handles == NULL || 
-		handles->seri_comm_func.seri_commhandle == NULL || 
+	if (handles == NULL ||
+		handles->seri_comm_func.seri_commhandle == NULL ||
 		handles->seri_comm_func.seri_commhandle == INVALID_HANDLE_VALUE) {
 		return;
 	}

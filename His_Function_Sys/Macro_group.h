@@ -6,16 +6,15 @@
 #define MORNING 0
 #define AFTERNOON 2359
 
-#define ID_SIZE_DATA 32
-#define PASS_SIZE 32
-#define LOG_SIZE 16
 
-#define  SENNS_COM 2000  //test speed
-#define  ONE_DAY 864000000000ULL
+#define LOG_SIZE 64
 
-#define CLOSE_CONNECTION       (WM_APP + 1)
-#define SENSOR_VALUE           (WM_APP + 2)
-#define USER_ALERT             (WM_APP + 3)
+#define SENNS_COM 2000         //test speed
+#define ONE_DAY 864000000000ULL
+
+#define ROOM_TH_ANNOUNCE       (WM_APP + 1)
+#define USER_ALERT             (WM_APP + 2)
+#define CLOSE_CONNECTION       (WM_APP + 3)
 
 
 
@@ -39,4 +38,8 @@
 #define REQUEST_SIZE 8      //既定の文字数、念の為２の倍数で大き目に
 #define FILE_SIZE 255       //unsigned char の最大値
 
-#define CLASS_NAME 64
+#define CLASS_NAME 64       //２の倍数で余裕を持ったバッファ設定のサイズ
+
+#define TH_DATA_BUF_SIZE 5  //三桁から小数点一桁まで
+
+

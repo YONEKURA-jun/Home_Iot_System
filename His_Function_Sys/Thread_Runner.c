@@ -1,5 +1,5 @@
-#include "Function_Handle_Group.h"
-#include "Macro_group.h"
+#include "Structure_Group.h"
+#include "Macro_Group.h"
 
 #include "Serial_Comm_Function.h"
 #include "Server_Comm_Function.h"
@@ -27,9 +27,11 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 	//貰った値の判定、サーバースレッドへの発報
 	static functions temp = { NULL };
 	static int base_param = 0;
-	sens_data temp_data;
+	sensor_datas temp_data;
 	HWND temp_handle;
 	int motion_sensor_resp = 0;
+	LPARAM data_pac = 0;
+	WPARAM sub_data_pac = 0;
 
 	switch (msg) {
 
@@ -39,53 +41,74 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 		break;
 	}
 
-	case SENSOR_VALUE:
-		memcpy(&temp_data, &lParam, sizeof(sens_data));
-		if (temp_data.mode == AIR_CON) {
-			LPARAM raw_lp = 0;
-			memcpy(&raw_lp, &temp_data, sizeof(sens_data));
-			printf("%d\n",temp_data.sens_param);
-			PostMessage(temp.thread_inf.server_windowhnd, USER_ALERT, 0, raw_lp);
-		}
+	case ROOM_TH_ANNOUNCE:
 
-		else if (temp_data.mode == ALERT) { ////todo：ある程度条件が形になった後でマイコン側測定エラー時のコードを追記
-			if (base_param == 0) {
-				base_param = temp_data.sens_param;
-			}
-			if (temp_data.sens_param < base_param) {
-				LPARAM raw_lp = 0;
-				memcpy(&raw_lp, &temp_data, sizeof(sens_data));
-				PostMessage(temp.thread_inf.server_windowhnd, USER_ALERT, 0, raw_lp);
-			}
+		temp_data.temphum.humid[0] = (uint8_t)lParam;
+		temp_data.temphum.temper[0] = (uint8_t)wParam;
+
+		memcpy(&data_pac, &temp_data.temphum.humid, sizeof(temp_data.temphum.humid));
+		memcpy(&sub_data_pac, &temp_data.temphum.temper, sizeof(temp_data.temphum.temper));
+
+		printf("テスト表示温度%d\n", temp_data.temphum.humid[0]);
+		printf("テスト表示湿度%d\n", temp_data.temphum.temper[0]);
+
+		PostMessage(temp.thread_inf.server_windowhnd, ROOM_TH_ANNOUNCE, sub_data_pac, data_pac);
+		break;
+
+	case USER_ALERT:
+		temp_data.motion.motion_sens_param = (uint8_t)lParam;
+		printf("テスト表示距離%d\n", temp_data.motion.motion_sens_param);
+
+		if (base_param == 0) {
+			base_param = temp_data.motion.motion_sens_param;
 		}
-		break;
+		if (temp_data.motion.motion_sens_param < base_param) {
+			memcpy(&data_pac, &temp_data.motion.motion_sens_param, sizeof(temp_data.motion.motion_sens_param));
+			PostMessage(temp.thread_inf.server_windowhnd, USER_ALERT, 0, data_pac);
+			break;
+
 	case CLOSE_CONNECTION:
-		temp_handle = (HWND)lParam;
-		close_thread(temp_handle);
+		temp_handle = (HWND)wParam;
+		PostMessage(temp.thread_inf.server_windowhnd, CLOSE_CONNECTION, temp.thread_inf.server_windowhnd, 0);
+		close_thread(&temp_handle);
 		break;
+		}
 	}
 	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
 }
 
 
-//イベント駆動方式のサーバー通信スレッド
+//イベント駆動方式のサーバー通信労働スレッド
 LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	HWND temp_handle;
+	sensor_datas data;
+	SOCKET stream = 0;
+	char send_data[FILE_SIZE] = { 0 };
 
-	if (msg == USER_ALERT) {
-		sens_data data;
-		memcpy(&data, &lParam, sizeof(sens_data));
 
-		SOCKET stream = 0;
-		char send_data[FILE_SIZE] = { 0 };
+
+	switch (msg) {
+	case USER_ALERT:
+		data.motion.motion_sens_param = (int)lParam;
+		
+		if (init_web_comm(&stream) == INPUT_CHECK) { return 0; }
+		if (send_alarms(&stream, send_data, data) == INPUT_CHECK) { return 0; }
+		break;
+
+	case ROOM_TH_ANNOUNCE:
+		data.temphum.humid[0] = (int)lParam;
+		data.temphum.temper[0] = (int)wParam;
 
 		if (init_web_comm(&stream) == INPUT_CHECK) { return 0; }
 		if (send_alarms(&stream, send_data, data) == INPUT_CHECK) { return 0; }
 
-	}
-	else if (msg == CLOSE_CONNECTION) {
-		temp_handle = (HWND)lParam;
+		break;
+
+	case CLOSE_CONNECTION:
+		temp_handle = (HWND)wParam;
 		close_thread(temp_handle);
+		break;
+
 	}
 	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
 }
@@ -95,8 +118,12 @@ LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wPa
 LRESULT CALLBACK serial_comm_thread(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	static functions temp = { NULL };
 	static bool flag = false;
-	int motion_sensor_resp = 0;
+	sensor_datas temp_data;
 	HWND temp_handle;
+	
+	LPARAM data_pac = 0;
+	WPARAM sub_data_pac = 0;
+
 
 	if (!flag) {
 		init_connection(&temp);
@@ -114,35 +141,32 @@ LRESULT CALLBACK serial_comm_thread(HWND timer_hwnd, UINT msg, WPARAM wParam, LP
 
 	case WM_TIMER:
 		if (wParam == AIR_CON) {
-			send_order(&temp.seri_comm_func, wParam);
-			receive_data(&temp.seri_comm_func, &motion_sensor_resp);
+			temp_data.mode = AIR_CON;
+			temp.seri_comm_func.mode = AIR_CON;
 
-			sens_data temp_data;
-			temp_data.mode = wParam;
-			temp_data.sens_param = motion_sensor_resp;
+			send_order(&temp.seri_comm_func);
+			receive_data(&temp.seri_comm_func, &temp_data);
 
-			LPARAM raw_lp = 0;
-			memcpy(&raw_lp, &temp_data, sizeof(sens_data));
-
-			PostMessage(temp.thread_inf.management_windowhnd, SENSOR_VALUE, 0, raw_lp);
+			memcpy(&data_pac, &temp_data.temphum.humid, sizeof(temp_data.temphum.humid));
+			memcpy(&sub_data_pac, &temp_data.temphum.temper, sizeof(temp_data.temphum.temper));
+			
+			PostMessage(temp.thread_inf.management_windowhnd, ROOM_TH_ANNOUNCE, sub_data_pac, data_pac);
 		}
 		else if (wParam == ALERT) {
-			send_order(&temp.seri_comm_func, wParam);
-			receive_data(&temp.seri_comm_func, &motion_sensor_resp);
+			temp_data.mode = ALERT;
+			temp.seri_comm_func.mode = ALERT;
 
-			sens_data temp_data;
-			temp_data.mode = wParam;
-			temp_data.sens_param = motion_sensor_resp;
+			send_order(&temp.seri_comm_func);
+			receive_data(&temp.seri_comm_func, &temp_data);
 
-			LPARAM raw_lp = 0;
-			memcpy(&raw_lp, &temp_data, sizeof(sens_data)); 
+			memcpy(&data_pac, &temp_data.motion.motion_sens_param, sizeof(temp_data.motion.motion_sens_param));
 
-			PostMessage(temp.thread_inf.management_windowhnd, SENSOR_VALUE, 0, raw_lp);
+			PostMessage(temp.thread_inf.management_windowhnd, USER_ALERT, 0, data_pac);
 		}
 		break;
 
 	case CLOSE_CONNECTION:
-		temp_handle = (HWND)lParam;
+		temp_handle = (HWND)wParam;
 		close_thread(temp_handle);
 		break;
 	}
@@ -159,7 +183,7 @@ bool make_message_window(HINSTANCE hInst, int window_mode) {
 
 	BOOL InitWindowClass(HINSTANCE  hwnd);
 	WNDCLASSEX wc = { 0 };
-	TCHAR class_name[64] = { 0 };
+	TCHAR class_name[CLASS_NAME] = { 0 };
 
 	wc.cbSize = sizeof(WNDCLASSEX);
 	wc.hInstance = hInst;
@@ -171,7 +195,7 @@ bool make_message_window(HINSTANCE hInst, int window_mode) {
 		break;
 
 	case THREAD_MANAGER:
-		wc.lpfnWndProc = os_timer_watch_proc; 
+		wc.lpfnWndProc = os_timer_watch_proc;
 		break;
 
 	case GET_SENSOR_VALUE:
@@ -239,13 +263,13 @@ void init_windows(functions* st_thread) {
 		return;
 	}
 
-	if(st_thread->window_conf.window_mode == GET_SENSOR_VALUE) {
+	if (st_thread->window_conf.window_mode == GET_SENSOR_VALUE) {
 		temp_hwnd = st_thread->thread_inf.management_windowhnd;
 	}
-	
 
 
-	hwnd = setup_message_window(hinst, st_thread->window_conf.window_mode, st_thread->window_conf.function_mode, st_thread->window_conf.timer,temp_hwnd);
+
+	hwnd = setup_message_window(hinst, st_thread->window_conf.window_mode, st_thread->window_conf.function_mode, st_thread->window_conf.timer, temp_hwnd);
 	if (hwnd == NULL) {
 		return;
 	}

@@ -1,9 +1,9 @@
 #pragma once
-#include "Macro_group.h"
+#include "Macro_Group.h"
 
 #include <Windows.h>
 #include <stdbool.h>
-
+#include <stdint.h>
 
 typedef struct window_config {
 	int function_mode;
@@ -25,9 +25,20 @@ typedef struct serial_communication_function {
 }seri_comms;
 
 typedef struct {
-	int sens_param;
+	int motion_sens_param;
+} motion_sens_data;
+
+ typedef struct {
+	uint8_t temper[TH_DATA_BUF_SIZE];
+	uint8_t humid[TH_DATA_BUF_SIZE];
+} temp_hum_sens_data;
+
+typedef struct {
 	int mode;
-} sens_data;
+	motion_sens_data motion;
+	temp_hum_sens_data temphum;
+}sensor_datas;
+
 
 typedef struct function_struct {
 	config window_conf;

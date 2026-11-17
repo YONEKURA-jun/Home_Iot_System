@@ -16,6 +16,8 @@ const int ECHO_PIN = 9;
 const int PHYSICAL_ERROR = 255;
 
 #define TEMP_HUM_PAC_DATA_SIZE 64
+#define TEMP_HUM_PAC_DATA_STANDARD 8
+#define DECIMAL_POINT 1
 
 DHT dht(5, 11);          //温湿センサ
 int g_TEST_counter = 0;  //機能テスト用、カウントアップして測定結果視覚化。　　　////todo;最後に消す
@@ -32,7 +34,7 @@ void function_branch();                                  //クライアントか
 void action_select(int command);                         //受信した内容に基づき定めた関数を発動する。
 void clean_Receive_Buff();                               //受信バッファのデータを全消去する。
 void send_ultrasonic_sensor_param(long sensor_results);  //超音波センサによる計測の結果をホストに送信する。　　　　　　　　　
-void temp_hum_sensor_send();                             //怨嫉センサによる計測の結果をホストに送信する。
+void temp_hum_sensor_send();                             //温湿センサによる計測の結果をホストに送信する。
 
 
 void TEST_Seg_choice(uint8_t dig, uint8_t num);  //機能テスト用可視化                //todo;最後に消す
@@ -92,7 +94,7 @@ void loop() {
 }
 
 
-//クライアントからの来る命令を受信する。
+//クライアントから来る命令を受信する。
 void function_branch() {
   if (Serial.available() > 0) {
     int branch = Serial.read();
@@ -106,7 +108,6 @@ void action_select(int command) {
 
   switch (command) {
     case AIR_CON:
-      Serial.print("Aloha!!");
       temp_hum_sensor_send();
       break;
 
@@ -122,19 +123,21 @@ void action_select(int command) {
   clean_Receive_Buff();
 }
 
+//温湿センサによる計測の結果をホストに送信する。
 void temp_hum_sensor_send() {
   char send_data_pac[TEMP_HUM_PAC_DATA_SIZE];
+  char humid_str[TEMP_HUM_PAC_DATA_STANDARD];
+  char temper_str[TEMP_HUM_PAC_DATA_STANDARD];
 
   float temper = dht.readTemperature();
   float humid = dht.readHumidity();
 
-  snprintf(send_data_pac,sizeof(send_data_pac),"humid:%.1f-temper:%.1f", humid, temper);
+  dtostrf(humid, 0, DECIMAL_POINT, humid_str);
+  dtostrf(temper, 0, DECIMAL_POINT, temper_str);
+
+  snprintf(send_data_pac, sizeof(send_data_pac), "humid:%s-temper:%s", humid_str, temper_str);
   Serial.println(send_data_pac);
 }
-
-
-
-
 
 
 //超音波センサが測定を行い、結果を返す

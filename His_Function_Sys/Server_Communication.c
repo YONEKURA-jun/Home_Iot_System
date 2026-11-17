@@ -1,12 +1,12 @@
 #include "Server_Comm_Function.h"
 #include "Thread_Function.h"
-#include "Function_Handle_Group.h"
+#include "Structure_Group.h"
 
 
-int  init_web_comm(SOCKET* stream);                                     //サーバーとの通信を確立し、渡された引数にソケットを格納する。
-int  format_HTTP_message(char* send_data, char* send_text);             //HTTPプロトコルに適応する形にデータを成型する。
-int  send_alarms(SOCKET* stream, char* send_data, sens_data data);      //設定した送信先にデータを送信する。                 
-int  setup_send_data(int total_len, char* send_data, sens_data data);   //送信するデータをモードに対応する形に変更させる。
+int  init_web_comm(SOCKET* stream);                                        //サーバーとの通信を確立し、渡された引数にソケットを格納する。
+int  format_HTTP_message(char* send_data, char* send_text);                //HTTPプロトコルに適応する形にデータを成型する。
+int  send_alarms(SOCKET* stream, char* send_data, sensor_datas data);      //設定した送信先にデータを送信する。                 
+int  setup_send_data(int total_len, char* send_data, sensor_datas data);   //送信するデータをモードに対応する形に変更させる。
 
 
 //サーバーとの通信を確立し、渡された引数に加工後のソケットを格納する。
@@ -63,17 +63,17 @@ int format_HTTP_message(char* send_data, char* send_text) {
 }
 
 //送信するデータを成型する。
-int setup_send_data(int total_len, char* send_data, sens_data data) {
+int setup_send_data(int total_len, char* send_data, sensor_datas data) {
 	char  send_text[FILE_SIZE] = { 0 };
 	
-	snprintf(send_text,sizeof(send_text), "%d", data.sens_param);
+	snprintf(send_text,sizeof(send_text), "%d", data.motion.motion_sens_param);
 	total_len = format_HTTP_message(send_data, send_text);
 	return total_len;
 }
 
 
 //設定した送信先にデータを送信する。
-int  send_alarms(SOCKET* stream, char* send_data, sens_data data) {
+int  send_alarms(SOCKET* stream, char* send_data, sensor_datas data) {
 	int total_len = 0;
 
 
