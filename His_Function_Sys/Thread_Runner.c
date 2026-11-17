@@ -89,6 +89,7 @@ LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wPa
 
 	switch (msg) {
 	case USER_ALERT:
+		data.mode = ALERT;
 		data.motion.motion_sens_param = (int)lParam;
 		
 		if (init_web_comm(&stream) == INPUT_CHECK) { return 0; }
@@ -96,6 +97,7 @@ LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wPa
 		break;
 
 	case ROOM_TH_ANNOUNCE:
+		data.mode = AIR_CON;
 		data.temphum.humid[0] = (int)lParam;
 		data.temphum.temper[0] = (int)wParam;
 

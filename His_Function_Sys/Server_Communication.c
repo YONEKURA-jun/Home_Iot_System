@@ -65,9 +65,14 @@ int format_HTTP_message(char* send_data, char* send_text) {
 //送信するデータを成型する。
 int setup_send_data(int total_len, char* send_data, sensor_datas data) {
 	char  send_text[FILE_SIZE] = { 0 };
-	
-	snprintf(send_text,sizeof(send_text), "%d", data.motion.motion_sens_param);
+
+	if (data.mode == ALERT) {
+		snprintf(send_text, sizeof(send_text), "%d", data.motion.motion_sens_param);
+	}else snprintf(send_text, sizeof(send_text), "%d-%d", data.temphum.humid[0], data.temphum.temper[0]);
+
+
 	total_len = format_HTTP_message(send_data, send_text);
+
 	return total_len;
 }
 
