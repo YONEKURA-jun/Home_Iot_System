@@ -43,20 +43,20 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 
 	case ROOM_TH_ANNOUNCE:
 
-		temp_data.temphum.humid[0] = (uint8_t)lParam;
-		temp_data.temphum.temper[0] = (uint8_t)wParam;
+		temp_data.temphum.humid  = (uint16_t)lParam;
+		temp_data.temphum.temper = (uint16_t)wParam;
 
 		memcpy(&data_pac, &temp_data.temphum.humid, sizeof(temp_data.temphum.humid));
 		memcpy(&sub_data_pac, &temp_data.temphum.temper, sizeof(temp_data.temphum.temper));
 
-		printf("テスト表示温度%d\n", temp_data.temphum.humid[0]);
-		printf("テスト表示湿度%d\n", temp_data.temphum.temper[0]);
+		printf("テスト表示湿度%d\n", temp_data.temphum.humid);
+		printf("テスト表示温度%d\n", temp_data.temphum.temper);
 
 		PostMessage(temp.thread_inf.server_windowhnd, ROOM_TH_ANNOUNCE, sub_data_pac, data_pac);
 		break;
 
 	case USER_ALERT:
-		temp_data.motion.motion_sens_param = (uint8_t)lParam;
+		temp_data.motion.motion_sens_param = (uint16_t)lParam;
 		printf("テスト表示距離%d\n", temp_data.motion.motion_sens_param);
 
 		if (base_param == 0) {
@@ -98,8 +98,8 @@ LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wPa
 
 	case ROOM_TH_ANNOUNCE:
 		data.mode = AIR_CON;
-		data.temphum.humid[0] = (int)lParam;
-		data.temphum.temper[0] = (int)wParam;
+		data.temphum.humid = (uint16_t)lParam;
+		data.temphum.temper = (uint16_t)wParam;
 
 		if (init_web_comm(&stream) == INPUT_CHECK) { return 0; }
 		if (send_alarms(&stream, send_data, data) == INPUT_CHECK) { return 0; }
@@ -152,6 +152,8 @@ LRESULT CALLBACK serial_comm_thread(HWND timer_hwnd, UINT msg, WPARAM wParam, LP
 			memcpy(&data_pac, &temp_data.temphum.humid, sizeof(temp_data.temphum.humid));
 			memcpy(&sub_data_pac, &temp_data.temphum.temper, sizeof(temp_data.temphum.temper));
 			
+
+
 			PostMessage(temp.thread_inf.management_windowhnd, ROOM_TH_ANNOUNCE, sub_data_pac, data_pac);
 		}
 		else if (wParam == ALERT) {
@@ -227,7 +229,7 @@ HWND setup_message_window(HINSTANCE  hInst, int window_mode, int function_mode, 
 		param = handle;
 	}
 
-	HWND hwnd = CreateWindowEx(
+	HWND hwnd = CreateWindowExW(
 		0,
 		class_name,
 		NULL,

@@ -29,8 +29,8 @@ typedef struct {
 } motion_sens_data;
 
  typedef struct {
-	uint8_t temper[TH_DATA_BUF_SIZE];
-	uint8_t humid[TH_DATA_BUF_SIZE];
+	 uint16_t temper;
+	 uint16_t humid;
 } temp_hum_sens_data;
 
 typedef struct {

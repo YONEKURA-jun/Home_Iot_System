@@ -95,8 +95,8 @@ void receive_data(seri_comms* temp, sensor_datas* temp_data) {
 				case AIR_CON:
 					if (sscanf(answer, "humid:%f-temper:%f", &humid, &temper) == 2) {
 						printf("受信データ -> 湿度: %.1f, 温度: %.1f\n", humid, temper);
-						temp_data->temphum.humid[0] = (uint8_t)humid;
-						temp_data->temphum.temper[0] = (uint8_t)temper;
+						temp_data->temphum.humid = ((uint16_t)(humid*10));
+						temp_data->temphum.temper = ((uint16_t)(temper*10));
 					}
 					else { printf("失敗. 受信生データ: %s\n", answer); }
 					break;
