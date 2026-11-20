@@ -3,8 +3,10 @@
 
 #include "Serial_Comm_Function.h"
 #include "Server_Comm_Function.h"
+#include "Logging_Mec.h"
 
 #include "Thread_Function.h"
+
 
 #include <stdbool.h>
 
@@ -27,7 +29,7 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 	//貰った値の判定、サーバースレッドへの発報
 	static functions temp = { NULL };
 	static int base_param = 0;
-	sensor_datas temp_data;
+	sensor_datas temp_data ;
 	HWND temp_handle;
 	int motion_sensor_resp = 0;
 	LPARAM data_pac = 0;
@@ -43,7 +45,7 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 
 	case ROOM_TH_ANNOUNCE:
 
-		temp_data.temphum.humid  = (uint16_t)lParam;
+		temp_data.temphum.humid = (uint16_t)lParam;
 		temp_data.temphum.temper = (uint16_t)wParam;
 
 		memcpy(&data_pac, &temp_data.temphum.humid, sizeof(temp_data.temphum.humid));
@@ -58,23 +60,31 @@ LRESULT CALLBACK os_timer_watch_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, L
 	case USER_ALERT:
 		temp_data.motion.motion_sens_param = (uint16_t)lParam;
 		printf("テスト表示距離%d\n", temp_data.motion.motion_sens_param);
-
 		if (base_param == 0) {
 			base_param = temp_data.motion.motion_sens_param;
+			temp.window_conf.window_mode = ERROR_ROGGING;
+			init_thread(&temp);
 		}
+		memcpy(&data_pac, &temp_data.motion.motion_sens_param, sizeof(temp_data.motion.motion_sens_param));
+
 		if (temp_data.motion.motion_sens_param < base_param) {
-			memcpy(&data_pac, &temp_data.motion.motion_sens_param, sizeof(temp_data.motion.motion_sens_param));
 			PostMessage(temp.thread_inf.server_windowhnd, USER_ALERT, 0, data_pac);
-			break;
+			PostMessage(temp.thread_inf.logging_windohnd, SYSTEM_ALERT, 0, data_pac);
+		}
+		else if (temp_data.motion.motion_sens_param == base_param) {
+			PostMessage(temp.thread_inf.logging_windohnd, BACKUP_FOR_LOG, 0, data_pac);
+		}
+
+
+		break;
 
 	case CLOSE_CONNECTION:
 		temp_handle = (HWND)wParam;
 		PostMessage(temp.thread_inf.server_windowhnd, CLOSE_CONNECTION, temp.thread_inf.server_windowhnd, 0);
 		close_thread(&temp_handle);
 		break;
-		}
 	}
-	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
+return DefWindowProc(timer_hwnd, msg, wParam, lParam);
 }
 
 
@@ -91,7 +101,7 @@ LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wPa
 	case USER_ALERT:
 		data.mode = ALERT;
 		data.motion.motion_sens_param = (int)lParam;
-		
+
 		if (init_web_comm(&stream) == INPUT_CHECK) { return 0; }
 		if (send_alarms(&stream, send_data, data) == INPUT_CHECK) { return 0; }
 		break;
@@ -117,12 +127,12 @@ LRESULT CALLBACK ev_drive_server_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wPa
 
 
 //センサとのシリアル通信を行う労働スレッド
-LRESULT CALLBACK serial_comm_thread(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+LRESULT CALLBACK serial_comm_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	static functions temp = { NULL };
 	static bool flag = false;
 	sensor_datas temp_data;
 	HWND temp_handle;
-	
+
 	LPARAM data_pac = 0;
 	WPARAM sub_data_pac = 0;
 
@@ -151,7 +161,7 @@ LRESULT CALLBACK serial_comm_thread(HWND timer_hwnd, UINT msg, WPARAM wParam, LP
 
 			memcpy(&data_pac, &temp_data.temphum.humid, sizeof(temp_data.temphum.humid));
 			memcpy(&sub_data_pac, &temp_data.temphum.temper, sizeof(temp_data.temphum.temper));
-			
+
 
 
 			PostMessage(temp.thread_inf.management_windowhnd, ROOM_TH_ANNOUNCE, sub_data_pac, data_pac);
@@ -180,6 +190,29 @@ LRESULT CALLBACK serial_comm_thread(HWND timer_hwnd, UINT msg, WPARAM wParam, LP
 
 
 
+//エラー発生時に一次保存していたセンサ値の情報をログ化労働スレッド。
+LRESULT CALLBACK logging_thread_proc(HWND timer_hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+	static log_datas temp_storage[LOG_DATA_LENGTH] = { 0 };
+	static int log_count = 0;
+
+	switch (msg) {
+	case SYSTEM_ALERT:
+		write_log_file(temp_storage);
+		break;
+	case BACKUP_FOR_LOG:
+		temp_storage[0].sensor_param = lParam;
+		get_time(&temp_storage[0].time);
+			log_count++;
+	}
+	return DefWindowProc(timer_hwnd, msg, wParam, lParam);
+}
+
+
+
+
+
+
+
 
 
 //ＯＳタイマーの通知を受け取る為のウインドウを作る。
@@ -203,7 +236,11 @@ bool make_message_window(HINSTANCE hInst, int window_mode) {
 		break;
 
 	case GET_SENSOR_VALUE:
-		wc.lpfnWndProc = serial_comm_thread;
+		wc.lpfnWndProc = serial_comm_proc;
+		break;
+
+	case ERROR_ROGGING:
+		wc.lpfnWndProc = logging_thread_proc;
 		break;
 	}
 
@@ -271,14 +308,10 @@ void init_windows(functions* st_thread) {
 		temp_hwnd = st_thread->thread_inf.management_windowhnd;
 	}
 
-
-
 	hwnd = setup_message_window(hinst, st_thread->window_conf.window_mode, st_thread->window_conf.function_mode, st_thread->window_conf.timer, temp_hwnd);
 	if (hwnd == NULL) {
 		return;
 	}
-
-
 
 	switch (st_thread->window_conf.window_mode) {
 	case THREAD_MANAGER:
@@ -292,8 +325,11 @@ void init_windows(functions* st_thread) {
 	case USER_COMM:
 		st_thread->thread_inf.server_windowhnd = hwnd;
 		break;
-	}
 
+	case ERROR_ROGGING:
+		st_thread->thread_inf.logging_windohnd = hwnd;
+		break;
+	}
 	message_waiting();
 }
 

@@ -15,7 +15,8 @@
 #define ROOM_TH_ANNOUNCE       (WM_APP + 1)
 #define USER_ALERT             (WM_APP + 2)
 #define CLOSE_CONNECTION       (WM_APP + 3)
-
+#define BACKUP_FOR_LOG         (WM_APP + 4)
+#define SYSTEM_ALERT           (WM_APP + 5)
 
 
 #define HTTP_RESPONSE    "HTTP/1.1 200 OK\r\n" \
@@ -41,5 +42,6 @@
 #define CLASS_NAME 64       //２の倍数で余裕を持ったバッファ設定のサイズ
 
 #define TH_DATA_BUF_SIZE 5  //三桁から小数点一桁まで
+#define LOG_DATA_LENGTH 10  //暫定、センサや使用想定により変更する
 
 

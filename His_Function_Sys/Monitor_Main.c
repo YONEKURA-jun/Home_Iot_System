@@ -11,7 +11,7 @@
 
 
 void use_function_setup(functions* handles);     //各サブスレッドの準備関数を走らせる。
-void use_function_close(functions* handles);     ////確保した機能の停止・開放の指示を送る。
+void use_function_close(functions* handles);     //確保した機能の停止・開放の指示を送る。
 int input_check(int lowest, int highest);        //上下限のある入力の際に入力内容が範囲内かチェックする。
 DWORD calculate_wait_time_ms(int set_time);      //タイマー設定の値を計算する関数
 

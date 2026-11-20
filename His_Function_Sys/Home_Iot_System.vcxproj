@@ -123,12 +123,14 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Logging.c" />
     <ClCompile Include="Server_Communication.c" />
     <ClCompile Include="Serial_Communication.c" />
     <ClCompile Include="Monitor_Main.c" />
     <ClCompile Include="Thread_Runner.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Logging_Mec.h" />
     <ClInclude Include="Serial_Comm_Function.h" />
     <ClInclude Include="Structure_Group.h" />
     <ClInclude Include="Macro_Group.h" />

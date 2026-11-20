@@ -4,6 +4,8 @@
 #include <Windows.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <time.h>
+
 
 typedef struct window_config {
 	int function_mode;
@@ -12,6 +14,7 @@ typedef struct window_config {
 }config;
 
 typedef struct thlead_Info {
+	HWND logging_windohnd;
 	HWND sensor_windowhnd;
 	HWND server_windowhnd;
 	HWND management_windowhnd;
@@ -24,14 +27,22 @@ typedef struct serial_communication_function {
 	HANDLE seri_commhandle;
 }seri_comms;
 
+
 typedef struct {
 	int motion_sens_param;
 } motion_sens_data;
+
 
  typedef struct {
 	 uint16_t temper;
 	 uint16_t humid;
 } temp_hum_sens_data;
+
+ typedef struct {
+	 int sensor_param;
+	 struct tm time;
+ }log_datas;
+
 
 typedef struct {
 	int mode;
